@@ -13,3 +13,6 @@ Operations:
 - `{"op":"delete","match":{...}}` (only when Ryan explicitly asks)
 
 Always append to the existing inbox array; never overwrite pending ops.
+
+## Meetups → Apple Calendar
+When Ryan tells Claude about a meetup (in the Claude iPhone app), also create an event in his red "Meetups" Apple calendar, with alerts 1 day before and 2 hours before. Default times when he gives none: afternoon = 12:00 PM, evening = 6:00 PM (his local time). Meetups he types into Wx himself don't reach the calendar.
