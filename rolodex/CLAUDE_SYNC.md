@@ -9,10 +9,10 @@ Operations:
 - `{"op":"add","contact":{name,city,country,tier(1-3),description,instagram,whatsapp,notes,metVia,status(New|Talking|Dating|Paused|Done),firstMeet,where,outcome(great|okay|bad),date(YYYY-MM-DD)}}`
 - `{"op":"update","match":{name,city}|{id},"set":{...same fields}}`
 - `{"op":"log","match":{...},"type":"date|text|call|other|firstMeet","text":"...","date":"YYYY-MM-DD"}`
-- `{"op":"plan","date":"YYYY-MM-DD","slot":"afternoon|evening","match":{name}|null,"event":"Dinner"}`, or `"clear":true`
+- `{"op":"plan","date":"YYYY-MM-DD","slot":"afternoon|evening","match":{name}|null,"event":"Dinner","time":"HH:MM"}` (time optional; 24h), or `"clear":true`
 - `{"op":"delete","match":{...}}` (only when Ryan explicitly asks)
 
 Always append to the existing inbox array; never overwrite pending ops.
 
 ## Meetups → Apple Calendar
-When Ryan tells Claude about a meetup (in the Claude iPhone app), also create an event in his red "Meetups" Apple calendar, with alerts 1 day before and 2 hours before. Default times when he gives none: afternoon = 12:00 PM, evening = 6:00 PM (his local time). Meetups he types into Wx himself don't reach the calendar.
+When Ryan tells Claude about a meetup (in the Claude iPhone app), also create an event in his red "Meetups" Apple calendar, with alerts 1 day before and 2 hours before. Default times when he gives none: afternoon = 12:00 PM, evening = 6:00 PM (his local time). If he gives a time (e.g. 9 AM), put it in the slot's "time" and use it for the calendar event. Meetups he types into Wx himself don't reach the calendar.

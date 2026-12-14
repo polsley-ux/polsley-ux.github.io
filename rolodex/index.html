@@ -70,7 +70,7 @@ display:flex;align-items:center;justify-content:center;padding:0;transition:tran
 .log li span{color:var(--muted);font-weight:600;flex:none}
 .field{margin-bottom:16px}
 label{display:block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px 4px}
-input[type=text],input[type=number],input[type=tel],input[type=password],input[type=date],textarea,select{
+input[type=text],input[type=number],input[type=tel],input[type=password],input[type=date],input[type=time],input[type=search],textarea,select{
 width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--text);font:inherit;font-size:16px;padding:14px 16px;outline:none;-webkit-appearance:none;appearance:none}
 textarea{min-height:88px;resize:vertical;line-height:1.4}
 input:focus,textarea:focus{border-color:#39415a}
@@ -180,7 +180,7 @@ font:inherit;font-size:26px;font-weight:600;transition:transform .12s,background
 .tacts .pbtn{padding:8px 10px;font-size:13px;border-radius:12px}
 
 
-input[type=date]{color-scheme:dark;min-height:48px}
+input[type=date],input[type=time]{color-scheme:dark;min-height:48px}
 .opill{font-size:10px;font-weight:700;letter-spacing:.03em;border-radius:7px;padding:2px 6px;flex:none;white-space:nowrap}
 .opill.great{color:var(--done);background:rgba(47,212,122,.16)}
 .opill.okay{color:var(--warn);background:rgba(245,165,36,.16)}
@@ -397,7 +397,7 @@ function normalizePlans(raw){
     for(const slot of SLOTS){
       const s=v[slot];if(!s||typeof s!=="object")continue;
       const personId=s.personId||null,event=s.event?String(s.event).trim():"";
-      if(personId||event)day[slot]={personId:personId||null,event:event||""};
+      if(personId||event){day[slot]={personId:personId||null,event:event||""};if(/^\d{2}:\d{2}$/.test(s.time||""))day[slot].time=s.time}
     }
     if(day.afternoon||day.evening)out[k]=day;
   }
@@ -564,7 +564,7 @@ function setSlot(k,slot,data){
   if(!S.plans)S.plans={};
   const day=Object.assign({},S.plans[k]||{});
   if(!data||!slotFilled(data))delete day[slot];
-  else day[slot]={personId:data.personId||null,event:(data.event||"").trim()};
+  else{day[slot]={personId:data.personId||null,event:(data.event||"").trim()};if(/^\d{2}:\d{2}$/.test(data.time||""))day[slot].time=data.time}
   if(!slotFilled(day.afternoon)&&!slotFilled(day.evening))delete S.plans[k];
   else S.plans[k]=day;
   save();
@@ -922,7 +922,8 @@ function planSlotEl(date,slot,data){
   const row=h("div",{class:"slot"});
   if(p)row.appendChild(avatarEl(p,40));
   const txt=h("div",{class:"txt"});
-  const title=ev&&p?ev+" · "+p.name:ev||(p?p.name:"");
+  const title0=ev&&p?ev+" · "+p.name:ev||(p?p.name:"");
+  const title=(data&&data.time?wxFmtTime(data.time)+" · ":"")+title0;
   txt.appendChild(h("div",{class:"name",text:title}));
   if(p)txt.appendChild(h("div",{class:"sub",text:[p.city,p.country].filter(Boolean).join(", ")}));
   row.appendChild(txt);
@@ -952,7 +953,7 @@ function openPlanPick(date,slot){
 }
 function savePlanPick(){
   if(!pickDraft)return;
-  setSlot(pickDraft.date,pickDraft.slot,{personId:pickDraft.personId,event:pickDraft.event});
+  setSlot(pickDraft.date,pickDraft.slot,{personId:pickDraft.personId,event:pickDraft.event,time:pickDraft.time||""});
   pickDraft=null;
   nav=[{view:"home"}];
   render("back");
@@ -964,7 +965,7 @@ function paintPlanPick(stage){
   if(!date||!slot){nav=[{view:"home"}];paintHome(stage);return}
   if(!pickDraft||pickDraft.date!==date||pickDraft.slot!==slot){
     const s=planDay(date)[slot]||{};
-    pickDraft={date,slot,personId:s.personId||null,event:s.event||"",q:""};
+    pickDraft={date,slot,personId:s.personId||null,event:s.event||"",time:s.time||"",q:""};
   }
   const when=parseDate(date);
   stage.appendChild(headerEl({
@@ -974,6 +975,9 @@ function paintPlanPick(stage){
   }));
   const sum=h("div",{class:"card",id:"pickSum",style:{padding:"14px 16px",marginBottom:"16px"}});
   stage.appendChild(sum);
+  const tin=h("input",{type:"time",value:pickDraft.time||""});
+  tin.addEventListener("change",()=>{pickDraft.time=tin.value||""});
+  stage.appendChild(field("Time (optional; default "+(slot==="afternoon"?"12:00 PM":"6:00 PM")+")",tin));
   const search=h("input",{type:"search",placeholder:"Search people or events",value:pickDraft.q||"",autocomplete:"off"});
   stage.appendChild(h("div",{class:"field"},[search]));
   const results=h("div",{id:"pickResults"});
@@ -2878,6 +2882,7 @@ function keyDigit(d){
 }
 
 
+function wxFmtTime(t){const[a,b]=t.split(":").map(Number);return ((a%12)||12)+(b?":"+String(b).padStart(2,"0"):"")+(a<12?" AM":" PM")}
 function wxFind(c){
   if(c.id){const p=byId(String(c.id));if(p)return p}
   const n=(c.name||"").trim().toLowerCase(),ct=(c.city||"").trim().toLowerCase();if(!n)return null;
@@ -2909,7 +2914,7 @@ function wxApplyOp(o){
     const who=o.match||(o.name?{name:o.name,city:o.city}:null);
     const q=who?wxFind(who):null;
     if(who&&!q&&!o.event)return false;
-    setSlot(d,slot,{personId:q?q.id:null,event:o.event||""});return true;
+    setSlot(d,slot,{personId:q?q.id:null,event:o.event||"",time:o.time||""});return true;
   }
   const p=wxFind(o.match||o.contact||o);if(!p)return false;
   if(op==="update"){
