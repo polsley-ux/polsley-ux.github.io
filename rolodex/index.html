@@ -2776,6 +2776,7 @@ function paintSettings(stage){
     reader.readAsText(f);
   });
   row.appendChild(h("button",{class:"pbtn",type:"button",onClick:()=>importer.click(),text:"Import"}));
+  row.appendChild(h("button",{class:"pbtn",type:"button",onClick:()=>{const c=prompt("Paste the contact code from Claude");if(c)wxAddFromCode(c)},text:"Add from Claude"}));
   data.appendChild(row);
   data.appendChild(importer);
   const inc=h("label",{class:"chk"});
@@ -2875,10 +2876,43 @@ function keyDigit(d){
   if(pinBuf.length===4)setTimeout(pinComplete,80);
 }
 
+
+function wxAddFromCode(code){
+  try{
+    code=String(code||"").trim().replace(/^.*#add=/,"").replace(/^WX1:/,"").replace(/\s+/g,"");
+    if(!code)return;
+    const b=atob(code.replace(/-/g,"+").replace(/_/g,"/"));
+    const o=JSON.parse(decodeURIComponent(escape(b)));
+    const list=Array.isArray(o)?o:[o];let n=0;
+    for(const c of list){
+      const name=(c.name||"").trim(),country=(c.country||"").trim(),city=(c.city||"").trim();
+      if(!name)continue;
+      if(people().some(p=>(p.name||"").trim().toLowerCase()===name.toLowerCase()&&(p.city||"").trim().toLowerCase()===city.toLowerCase())){if(!confirm(name+" in "+(city||"?")+" is already in Wx. Add again anyway?"))continue}
+      const ups=[];
+      if(c.firstMeet||c.where||c.outcome){ups.push(normalizeUpdate({id:newUpdId(),date:c.date||dateKey(new Date()),type:"firstMeet",text:(c.firstMeet||"").trim(),where:(c.where||"").trim(),outcome:["great","okay","bad"].includes(c.outcome)?c.outcome:"okay"}))}
+      const fields={name,country,city,tier:[1,2,3].includes(+c.tier)?+c.tier:2,description:(c.description||"").trim(),instagram:normIg(c.instagram||""),whatsapp:(c.whatsapp||"").trim(),notes:(c.notes||"").trim(),photo:null,metVia:(c.metVia||"In person").trim(),status:STATUSES.includes(c.status)?c.status:STATUS_DEFAULT,updates:ups};
+      const k=lookupCoords(city,country)||peerCoords(city,country,null);
+      if(k){fields.lat=k.lat;fields.lng=k.lng}else{fields.lat=null;fields.lng=null}
+      const np={id:newId(),lastContacted:null,lastViewed:null,contactLog:[],...fields};
+      if(ups.length)applyContactFromUpdates(np);
+      S.people.push(np);if(country)ensureCountry(country);if(city&&country)rememberPlace(city,country);n++;
+      if(!hasCoords(np))finishSaveGeocode(np);
+    }
+    if(n){save();render();alert("Added "+n+" contact"+(n>1?"s":"")+" to Wx.")}
+  }catch(e){alert("That code didn\u2019t work. Copy the whole code from Claude and try again.")}
+}
+addEventListener("hashchange",()=>setTimeout(()=>wxCheckLinkAdd(),100));
+function wxCheckLinkAdd(){
+  if(!unlocked)return;
+  const h=location.hash||"";
+  if(h.indexOf("#add=")!==0)return;
+  history.replaceState(null,"",location.pathname+location.search);
+  wxAddFromCode(h);
+}
 function pinComplete(){
   const code=pinBuf;
   if(pinPurpose==="unlock"){
-    if(code===String(S.settings.passcode)){pinBuf="";unlocked=true;hideLock();render();return}
+    if(code===String(S.settings.passcode)){pinBuf="";unlocked=true;hideLock();render();setTimeout(wxCheckLinkAdd,300);return}
     return pinFail();
   }
   if(pinPurpose==="change-old"){
