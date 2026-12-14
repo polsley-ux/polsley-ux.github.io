@@ -223,6 +223,7 @@ input[type=date],input[type=time]{color-scheme:dark;min-height:48px}
 .wxpop-list{max-height:240px;overflow:auto;-webkit-overflow-scrolling:touch}
 .wxpop-list .row{padding:10px 14px;font-size:16px}
 .wxpop-list .avatar{width:32px;height:32px;font-size:12px}
+.where-line{display:block;width:100%;margin:2px 0 6px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px;background:transparent;color:var(--muted);font:600 13px system-ui,-apple-system,sans-serif;text-align:center;cursor:pointer}
 </style>
 </head><body>
 <div id="app"><div id="stage"></div></div>
@@ -907,6 +908,8 @@ function paintPlanner(){
   const fmt=d=>d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
   wrap.appendChild(h("div",{class:"week-range",text:fmt(a)+" – "+fmt(b)}));
   const dayKey=dateKey(addDays(planMon,planSel));
+  const wh=whereOn(dayKey);
+  wrap.appendChild(h("button",{type:"button",class:"where-line",text:wh?"📍 "+[wh.city,wh.country].filter(Boolean).join(", ")+(wh.note?" · "+wh.note:""):"📍 Where will you be? Tap to set",onClick:()=>{buzz();editWhere(dayKey)}}));
   const day=planDay(dayKey);
   SLOTS.forEach(slot=>{
     wrap.appendChild(h("div",{class:"section",text:SLOT_LABEL[slot]}));
@@ -2970,6 +2973,33 @@ function paintSpotEdit(stage){
   }
   stage.appendChild(row);
 }
+
+/* ---- Where I'll be ---- */
+function whereMap(){if(!S.where||typeof S.where!=="object")S.where={};return S.where}
+function whereOn(dk){return whereMap()[dk]||null}
+function setWhere(dk,o){if(!o||!(o.city||"").trim()){delete whereMap()[dk];return}whereMap()[dk]={city:o.city.trim(),country:(o.country||"").trim(),note:(o.note||"").trim(),src:o.src||"manual"}}
+function editWhere(dk){
+  const w=whereOn(dk);
+  const v=prompt("Where will you be on "+parseDate(dk).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})+"?\nCity, Country (blank to clear)",w?[w.city,w.country].filter(Boolean).join(", "):"");
+  if(v===null)return;
+  const parts=v.split(",").map(x=>x.trim());
+  setWhere(dk,{city:parts[0]||"",country:parts.slice(1).join(", ")});save();paint();
+}
+function trackHere(){
+  if(!navigator.geolocation||!unlocked)return;
+  const run=()=>navigator.geolocation.getCurrentPosition(pos=>{
+    const lat=+pos.coords.latitude.toFixed(3),lng=+pos.coords.longitude.toFixed(3);
+    const hit=nearestCityTo(lat,lng,80);
+    S.here={lat,lng,city:hit?hit.city:"",country:hit?hit.country:"",at:new Date().toISOString()};
+    const tk=dateKey(new Date());
+    if(hit&&!whereOn(tk))setWhere(tk,{city:hit.city,country:hit.country,src:"gps"});
+    save();if(unlocked&&cur().view==="home")paint();
+  },()=>{},{maximumAge:600000,timeout:10000,enableHighAccuracy:false});
+  try{
+    if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state!=="denied")run()}).catch(run);
+    else run();
+  }catch(e){run()}
+}
 function wxFmtTime(t){const[a,b]=t.split(":").map(Number);return ((a%12)||12)+(b?":"+String(b).padStart(2,"0"):"")+(a<12?" AM":" PM")}
 function wxFind(c){
   if(c.id){const p=byId(String(c.id));if(p)return p}
@@ -2995,6 +3025,12 @@ function wxAddContact(c,ask){
 function wxApplyOp(o){
   const op=o.op||"add";
   if(op==="add")return !!wxAddContact(o.contact||o,false);
+  if(op==="where"){
+    const from=o.from||o.date,to=o.to||o.date;if(!/^\d{4}-\d{2}-\d{2}$/.test(from||"")||!/^\d{4}-\d{2}-\d{2}$/.test(to||""))return false;
+    let d=parseDate(from);const end=parseDate(to);let n=0;
+    while(d<=end&&n<120){setWhere(dateKey(d),o.clear?null:{city:o.city||"",country:o.country||"",note:o.note||"",src:"claude"});d=addDays(d,1);n++}
+    return true;
+  }
   if(op==="spot")return !!spotSave(o.spot||o);
   if(op==="spotdelete"){const n=String((o.spot||o).name||"").trim().toLowerCase();const b=spots().length;S.spots=spots().filter(x=>x.name.trim().toLowerCase()!==n);return S.spots.length<b}
   if(op==="plan"){
@@ -3083,7 +3119,7 @@ async function syncNow(manual){
 }
 async function syncPush(force){
   if(!syncCfg())return;
-  const body=JSON.stringify(syncSnapshot().people)+JSON.stringify(S.plans||{})+JSON.stringify(S.spots||[]);
+  const body=JSON.stringify(syncSnapshot().people)+JSON.stringify(S.plans||{})+JSON.stringify(S.spots||[])+JSON.stringify(S.where||{})+JSON.stringify(S.here||{});
   if(!force&&body===lastPushed)return;
   const snap=JSON.stringify(syncSnapshot(),null,1);
   const cur=await gh("data.json");
@@ -3101,7 +3137,7 @@ function syncSetup(){
   localStorage.setItem(SYNC_KEY,JSON.stringify({repo:repo.trim(),token:t}));
   syncNow(true);
 }
-addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow(false)});
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){syncNow(false);setTimeout(trackHere,500)}});
 setInterval(()=>syncNow(false),60000);
 function wxCheckLinkAdd(){
   if(!unlocked)return;
@@ -3113,7 +3149,7 @@ function wxCheckLinkAdd(){
 function pinComplete(){
   const code=pinBuf;
   if(pinPurpose==="unlock"){
-    if(code===String(S.settings.passcode)){pinBuf="";unlocked=true;hideLock();render();setTimeout(wxCheckLinkAdd,300);setTimeout(()=>syncNow(false),600);return}
+    if(code===String(S.settings.passcode)){pinBuf="";unlocked=true;hideLock();render();setTimeout(wxCheckLinkAdd,300);setTimeout(()=>syncNow(false),600);setTimeout(trackHere,900);return}
     return pinFail();
   }
   if(pinPurpose==="change-old"){

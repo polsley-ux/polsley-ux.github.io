@@ -13,6 +13,7 @@ Operations:
 - `{"op":"delete","match":{...}}` (only when Ryan explicitly asks)
 - `{"op":"spot","spot":{"name","cat","city","country","area","notes","maps"}}` adds or updates a Best place (matched by name + city). Categories: Cocktails, Clubs, Restaurants, Tacos, Chinese, Sushi, Seafood, Italian, Coffee, Brunch, Shopping, Bowling, Gyms, Beach, Parks (new ones are created automatically).
 - `{"op":"photo","match":{name,city},"data":"data:image/jpeg;base64,..."}` sets a contact photo. Make it a 256×256 center-cropped JPEG (quality ~0.85) first. `add` also accepts `"photo"` in the same format.
+- `{"op":"where","from":"YYYY-MM-DD","to":"YYYY-MM-DD","city","country","note"}` sets where Ryan will be (or `"clear":true`). Fill from his Apple Calendar (hotel stays, CrewSchedule) when he asks. data.json has `where` (by date) and `here` (last phone location: lat/lng, nearest known city, time; updated only when Wx is opened).
 - `{"op":"spotdelete","spot":{"name"}}`
 - Plans take `"place":"Place name"`; it links to a Best place with that name, or is saved as free text.
 
