@@ -21,3 +21,6 @@ Always append to the existing inbox array; never overwrite pending ops.
 
 ## Meetups → Apple Calendar
 When Ryan tells Claude about a meetup (in the Claude iPhone app), also create an event in his red "Meetups" Apple calendar, with alerts 1 day before and 2 hours before. Event title: "Meetup: <person> · <event>", location = the place name and area. Default times when he gives none: afternoon = 12:00 PM, evening = 6:00 PM (his local time). If he gives a time (e.g. 9 AM), put it in the slot's "time" and use it for the calendar event. Meetups he types into Wx himself don't reach the calendar.
+
+## Standing requests
+- Whenever Ryan talks about Wx, check data.json for contacts without a photo and ask him for one (he wants every contact to have a photo).
