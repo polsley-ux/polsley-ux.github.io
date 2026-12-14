@@ -14,6 +14,7 @@ Operations:
 - `{"op":"spot","spot":{"name","cat","city","country","area","notes","maps"}}` adds or updates a Best place (matched by name + city). Categories: Cocktails, Clubs, Restaurants, Tacos, Chinese, Sushi, Seafood, Italian, Coffee, Brunch, Shopping, Bowling, Gyms, Massage, Beach, Parks (new ones are created automatically).
 - `{"op":"photo","match":{name,city},"data":"data:image/jpeg;base64,..."}` sets a contact photo. Make it a 256×256 center-cropped JPEG (quality ~0.85) first. `add` also accepts `"photo"` in the same format.
 - `{"op":"where","from":"YYYY-MM-DD","to":"YYYY-MM-DD","city","country","note"}` sets where Ryan will be (or `"clear":true`). Fill from his Apple Calendar (hotel stays, CrewSchedule) when he asks. data.json has `where` (by date) and `here` (last phone location: lat/lng, nearest known city, time; updated only when Wx is opened).
+- Spots also take `"rating"` (1–5, halves OK) and `"review"` (his words). Lists sort best-rated first.
 - `{"op":"spotdelete","spot":{"name"}}`
 - Plans take `"place":"Place name"`; it links to a Best place with that name, or is saved as free text.
 
@@ -24,3 +25,4 @@ When Ryan tells Claude about a meetup (in the Claude iPhone app), also create an
 
 ## Standing requests
 - Whenever Ryan talks about Wx, check data.json for contacts without a photo and ask him for one (he wants every contact to have a photo).
+- After a meetup date has passed, ask Ryan how the place was (rating 1–5 and a short review) and save it on that Best place.

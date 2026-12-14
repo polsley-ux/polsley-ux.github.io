@@ -2925,6 +2925,9 @@ function spotSave(o){
   const cat=(o.cat||o.category||x.cat||"Restaurants").trim();
   if(!spotCats().some(c=>c.toLowerCase()===cat.toLowerCase()))spotCats().push(cat);
   Object.assign(x,{name,city,country:(o.country||x.country||(S.settings&&S.settings.homeCountry)||"Mexico").trim(),cat,area:(o.area!=null?o.area:x.area||"").trim(),notes:(o.notes!=null?o.notes:x.notes||"").trim(),maps:(o.maps!=null?o.maps:x.maps||"").trim()});
+  if(o.rating!=null){const r=+o.rating;x.rating=(r>=1&&r<=5)?Math.round(r*2)/2:null}
+  if(o.review!=null)x.review=String(o.review).trim();
+  if(o.rating!=null||o.review!=null)x.reviewed=o.reviewed||dateKey(new Date());
   return x;
 }
 function spotMapsUrl(x){return x.maps||("https://maps.apple.com/?q="+encodeURIComponent(x.name+", "+(x.area?x.area+", ":"")+x.city))}
@@ -2937,14 +2940,14 @@ function paintSpots(stage){
   const list=spots().filter(x=>(x.city||"").toLowerCase()===city.toLowerCase());
   if(!list.length){stage.appendChild(h("div",{class:"card empty",text:"No places yet. Tap + to add one, or tell Claude."}));}
   spotCats().forEach(cat=>{
-    const items=list.filter(x=>x.cat===cat);if(!items.length)return;
+    const items=list.filter(x=>x.cat===cat).sort((a,b)=>(b.rating||0)-(a.rating||0)||a.name.localeCompare(b.name));if(!items.length)return;
     stage.appendChild(h("div",{class:"section",text:cat}));
     const card=h("div",{class:"card",style:{padding:"4px 0"}});
     items.forEach(x=>{
       const row=h("button",{class:"row",type:"button",onClick:()=>{buzz();spotDraft=Object.assign({},x);go({view:"spotedit"})}});
       const txt=h("div",{class:"txt"});
-      txt.appendChild(h("div",{class:"name",text:x.name}));
-      const sub=[x.area,x.notes].filter(Boolean).join(" · ");if(sub)txt.appendChild(h("div",{class:"sub",text:sub}));
+      txt.appendChild(h("div",{class:"name",text:x.name+(x.rating?"  "+"★".repeat(Math.floor(x.rating))+(x.rating%1?"½":""):"")}));
+      const sub=[x.review?"“"+x.review+"”":"",x.area,x.review?"":x.notes].filter(Boolean).join(" · ");if(sub)txt.appendChild(h("div",{class:"sub",text:sub}));
       row.appendChild(txt);row.appendChild(h("div",{class:"side"},[h("span",{class:"chev",text:"›"})]));
       card.appendChild(row);
     });
@@ -2964,9 +2967,14 @@ function paintSpotEdit(stage){
   stage.appendChild(field("City",mk("city","City")));
   stage.appendChild(field("Area / neighborhood",mk("area","e.g. Zona Río")));
   stage.appendChild(field("Notes",mk("notes","Why it's good")));
+  const rs=h("select");[["","Not rated yet"],["5","★★★★★ 5"],["4.5","★★★★½ 4.5"],["4","★★★★ 4"],["3.5","★★★½ 3.5"],["3","★★★ 3"],["2","★★ 2"],["1","★ 1"]].forEach(([v,t])=>rs.appendChild(h("option",{value:v,text:t})));
+  rs.value=d.rating?String(d.rating):"";rs.addEventListener("change",()=>{d.rating=rs.value?+rs.value:null;d._rv=1});
+  stage.appendChild(field("My rating",rs));
+  const rv=mk("review","What you thought");rv.addEventListener("input",()=>{d._rv=1});
+  stage.appendChild(field("My review",rv));
   stage.appendChild(field("Map link (optional)",mk("maps","Paste a Maps link")));
   const row=h("div",{class:"pbtns"});
-  row.appendChild(h("button",{class:"pbtn",type:"button",text:"Save",onClick:()=>{if(!(d.name||"").trim()){alert("Add a name.");return}spotSave(d);save();spotCityView=d.city;spotDraft=null;nav.pop();render("back")}}));
+  row.appendChild(h("button",{class:"pbtn",type:"button",text:"Save",onClick:()=>{if(!(d.name||"").trim()){alert("Add a name.");return}if(d._rv){if(d.rating==null)d.rating=0;delete d._rv}spotSave(d);save();spotCityView=d.city;spotDraft=null;nav.pop();render("back")}}));
   if(!isNew){
     row.appendChild(h("button",{class:"pbtn",type:"button",text:"Open map",onClick:()=>window.open(spotMapsUrl(d),"_blank")}));
     row.appendChild(h("button",{class:"pbtn",type:"button",text:"Delete",onClick:()=>{if(!confirm("Delete "+d.name+"?"))return;S.spots=spots().filter(x=>x.id!==d.id);save();spotDraft=null;nav.pop();render("back")}}));
