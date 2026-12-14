@@ -931,7 +931,14 @@ function planSlotEl(date,slot,data){
   const title=(data&&data.time?wxFmtTime(data.time)+" · ":"")+title0;
   txt.appendChild(h("div",{class:"name",text:title}));
   const spx=data&&data.spotId?spotById(data.spotId):null,plc=spx?spx.name+(spx.area?", "+spx.area:""):(data&&data.place)||"";
-  if(plc)txt.appendChild(h("div",{class:"sub",text:"📍 "+plc}));
+  if(plc){
+    const dest=spx?[spx.name,(spx.area||"").replace(/[()]/g,""),spx.city,spx.country].filter(Boolean).join(", "):plc+", "+spotCity();
+    const origin=(S.settings&&S.settings.homeAddress)||"Cosmopolitan Residence, Av. Ensenada 2782, Madero (Cacho), Tijuana, B.C., Mexico";
+    const url="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(origin)+"&destination="+encodeURIComponent(dest);
+    const a=h("a",{class:"sub",href:url,target:"_blank",rel:"noopener",text:"📍 "+plc+"  ›",style:{color:"var(--accent)",textDecoration:"none",display:"block"}});
+    a.addEventListener("click",e=>{e.stopPropagation()});
+    txt.appendChild(a);
+  }
   else if(p)txt.appendChild(h("div",{class:"sub",text:[p.city,p.country].filter(Boolean).join(", ")}));
   row.appendChild(txt);
   if(p){
