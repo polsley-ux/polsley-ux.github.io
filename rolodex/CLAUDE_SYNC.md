@@ -1,0 +1,15 @@
+# Wx ↔ Claude sync
+
+Wx (rolodex/index.html) syncs with a PRIVATE repo (default `polsley-ux/wx-data`) using a GitHub key that Ryan pasted into Wx (Settings → Data → Sync with Claude). The key is stored only on his phone.
+
+- `data.json`: full snapshot Wx pushes after changes (photos replaced by a placeholder, no passcode). Read this to answer questions about contacts and plans.
+- `inbox.json`: a JSON array of operations for Claude to write. Wx applies them on open/unlock, when it comes to the foreground, and every 60 s, then resets the inbox to `[]`.
+
+Operations:
+- `{"op":"add","contact":{name,city,country,tier(1-3),description,instagram,whatsapp,notes,metVia,status(New|Talking|Dating|Paused|Done),firstMeet,where,outcome(great|okay|bad),date(YYYY-MM-DD)}}`
+- `{"op":"update","match":{name,city}|{id},"set":{...same fields}}`
+- `{"op":"log","match":{...},"type":"date|text|call|other|firstMeet","text":"...","date":"YYYY-MM-DD"}`
+- `{"op":"plan","date":"YYYY-MM-DD","slot":"afternoon|evening","match":{name}|null,"event":"Dinner"}`, or `"clear":true`
+- `{"op":"delete","match":{...}}` (only when Ryan explicitly asks)
+
+Always append to the existing inbox array; never overwrite pending ops.

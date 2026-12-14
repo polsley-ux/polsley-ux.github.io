@@ -555,7 +555,7 @@ if(!Array.isArray(S.confidence))S.confidence=[];
 if(!Array.isArray(S.memories))S.memories=[];
 if(S.trip===undefined)S.trip=null;
 S.trip=normalizeTrip(S.trip);
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(S));try{syncSoon()}catch(e){}};
 function eventList(){if(!Array.isArray(S.events))S.events=DEFAULT_EVENTS.slice();return S.events}
 function planDay(k){if(!S.plans)S.plans={};return S.plans[k]||{}}
 function slotFilled(s){return !!(s&&(s.personId||(s.event&&String(s.event).trim())))}
@@ -2777,6 +2777,7 @@ function paintSettings(stage){
   });
   row.appendChild(h("button",{class:"pbtn",type:"button",onClick:()=>importer.click(),text:"Import"}));
   row.appendChild(h("button",{class:"pbtn",type:"button",onClick:()=>{const c=prompt("Paste the contact code from Claude");if(c)wxAddFromCode(c)},text:"Add from Claude"}));
+  row.appendChild(h("button",{class:"pbtn",type:"button",onClick:()=>{if(syncCfg()){if(confirm("Sync with Claude now? (Cancel to change the repository or key)"))syncNow(true);else syncSetup()}else syncSetup()},text:syncCfg()?"Sync with Claude":"Set up Claude sync"}));
   data.appendChild(row);
   data.appendChild(importer);
   const inc=h("label",{class:"chk"});
@@ -2877,6 +2878,56 @@ function keyDigit(d){
 }
 
 
+function wxFind(c){
+  if(c.id){const p=byId(String(c.id));if(p)return p}
+  const n=(c.name||"").trim().toLowerCase(),ct=(c.city||"").trim().toLowerCase();if(!n)return null;
+  const m=people().filter(p=>(p.name||"").trim().toLowerCase()===n);
+  return m.find(p=>!ct||(p.city||"").trim().toLowerCase()===ct)||(m.length===1?m[0]:null);
+}
+function wxAddContact(c,ask){
+  const name=(c.name||"").trim(),country=(c.country||"").trim(),city=(c.city||"").trim();
+  if(!name)return null;
+  if(ask&&wxFind({name,city})&&!confirm(name+" in "+(city||"?")+" is already in Wx. Add again anyway?"))return null;
+  const ups=[];
+  if(c.firstMeet||c.where||c.outcome){ups.push(normalizeUpdate({id:newUpdId(),date:c.date||dateKey(new Date()),type:"firstMeet",text:(c.firstMeet||"").trim(),where:(c.where||"").trim(),outcome:["great","okay","bad"].includes(c.outcome)?c.outcome:"okay"}))}
+  const fields={name,country,city,tier:[1,2,3].includes(+c.tier)?+c.tier:2,description:(c.description||"").trim(),instagram:normIg(c.instagram||""),whatsapp:(c.whatsapp||"").trim(),notes:(c.notes||"").trim(),photo:null,metVia:(c.metVia||"In person").trim(),status:STATUSES.includes(c.status)?c.status:STATUS_DEFAULT,updates:ups};
+  const k=lookupCoords(city,country)||peerCoords(city,country,null);
+  if(k){fields.lat=k.lat;fields.lng=k.lng}else{fields.lat=null;fields.lng=null}
+  const np={id:newId(),lastContacted:null,lastViewed:null,contactLog:[],...fields};
+  if(ups.length)applyContactFromUpdates(np);
+  S.people.push(np);if(country)ensureCountry(country);if(city&&country)rememberPlace(city,country);
+  if(!hasCoords(np))finishSaveGeocode(np);
+  return np;
+}
+function wxApplyOp(o){
+  const op=o.op||"add";
+  if(op==="add")return !!wxAddContact(o.contact||o,false);
+  if(op==="plan"){
+    const d=String(o.date||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
+    const slot=o.slot==="afternoon"?"afternoon":"evening";
+    if(o.clear){setSlot(d,slot,null);return true}
+    const who=o.match||(o.name?{name:o.name,city:o.city}:null);
+    const q=who?wxFind(who):null;
+    if(who&&!q&&!o.event)return false;
+    setSlot(d,slot,{personId:q?q.id:null,event:o.event||""});return true;
+  }
+  const p=wxFind(o.match||o.contact||o);if(!p)return false;
+  if(op==="update"){
+    const st=o.set||{};
+    for(const f of ["name","country","city","description","whatsapp","notes","metVia"])if(st[f]!=null)p[f]=String(st[f]).trim();
+    if(st.instagram!=null)p.instagram=normIg(st.instagram);
+    if(st.tier!=null&&[1,2,3].includes(+st.tier))p.tier=+st.tier;
+    if(st.status&&STATUSES.includes(st.status))p.status=st.status;
+    if(st.city!=null||st.country!=null){const k=lookupCoords(p.city,p.country)||peerCoords(p.city,p.country,null);if(k){p.lat=k.lat;p.lng=k.lng}else{p.lat=null;p.lng=null;finishSaveGeocode(p)}if(p.country)ensureCountry(p.country)}
+    return true;
+  }
+  if(op==="log"){
+    const u=normalizeUpdate({id:newUpdId(),date:o.date||dateKey(new Date()),type:UPDATE_TYPE_IDS.includes(o.type)?o.type:"other",text:o.text||"",where:o.where||"",outcome:o.outcome||""});
+    p.updates=normalizeUpdates([u,...(p.updates||[])]);applyContactFromUpdates(p);return true;
+  }
+  if(op==="delete"){S.people=people().filter(x=>x!==p);return true}
+  return false;
+}
 function wxAddFromCode(code){
   try{
     code=String(code||"").trim().replace(/^.*#add=/,"").replace(/^WX1:/,"").replace(/\s+/g,"");
@@ -2884,24 +2935,76 @@ function wxAddFromCode(code){
     const b=atob(code.replace(/-/g,"+").replace(/_/g,"/"));
     const o=JSON.parse(decodeURIComponent(escape(b)));
     const list=Array.isArray(o)?o:[o];let n=0;
-    for(const c of list){
-      const name=(c.name||"").trim(),country=(c.country||"").trim(),city=(c.city||"").trim();
-      if(!name)continue;
-      if(people().some(p=>(p.name||"").trim().toLowerCase()===name.toLowerCase()&&(p.city||"").trim().toLowerCase()===city.toLowerCase())){if(!confirm(name+" in "+(city||"?")+" is already in Wx. Add again anyway?"))continue}
-      const ups=[];
-      if(c.firstMeet||c.where||c.outcome){ups.push(normalizeUpdate({id:newUpdId(),date:c.date||dateKey(new Date()),type:"firstMeet",text:(c.firstMeet||"").trim(),where:(c.where||"").trim(),outcome:["great","okay","bad"].includes(c.outcome)?c.outcome:"okay"}))}
-      const fields={name,country,city,tier:[1,2,3].includes(+c.tier)?+c.tier:2,description:(c.description||"").trim(),instagram:normIg(c.instagram||""),whatsapp:(c.whatsapp||"").trim(),notes:(c.notes||"").trim(),photo:null,metVia:(c.metVia||"In person").trim(),status:STATUSES.includes(c.status)?c.status:STATUS_DEFAULT,updates:ups};
-      const k=lookupCoords(city,country)||peerCoords(city,country,null);
-      if(k){fields.lat=k.lat;fields.lng=k.lng}else{fields.lat=null;fields.lng=null}
-      const np={id:newId(),lastContacted:null,lastViewed:null,contactLog:[],...fields};
-      if(ups.length)applyContactFromUpdates(np);
-      S.people.push(np);if(country)ensureCountry(country);if(city&&country)rememberPlace(city,country);n++;
-      if(!hasCoords(np))finishSaveGeocode(np);
-    }
+    for(const c of list){if(wxAddContact(c,true))n++}
     if(n){save();render();alert("Added "+n+" contact"+(n>1?"s":"")+" to Wx.")}
   }catch(e){alert("That code didn\u2019t work. Copy the whole code from Claude and try again.")}
 }
-addEventListener("hashchange",()=>setTimeout(()=>wxCheckLinkAdd(),100));
+/* ---- Sync with Claude (private GitHub repo) ---- */
+const SYNC_KEY="wx.sync.v1";
+function syncCfg(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||"null")}catch(e){return null}}
+function b64e(str){return btoa(unescape(encodeURIComponent(str)))}
+function b64d(b){return decodeURIComponent(escape(atob(String(b).replace(/\s/g,""))))}
+async function gh(path,opt){
+  const c=syncCfg();if(!c)throw new Error("nosync");
+  const r=await fetch("https://api.github.com/repos/"+c.repo+"/contents/"+path,Object.assign({cache:"no-store",headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json"}},opt||{}));
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error("gh "+r.status);
+  return r.json();
+}
+async function ghPut(path,content,sha,msg){
+  return gh(path,{method:"PUT",body:JSON.stringify({message:msg,content:b64e(content),sha:sha||undefined})});
+}
+let syncBusy=false,syncTimer=null,lastPushed="";
+function syncSnapshot(){
+  const o=JSON.parse(JSON.stringify(S));
+  if(o.settings)delete o.settings.passcode;
+  delete o.memories;
+  (o.people||[]).forEach(p=>{if(p.photo)p.photo="[photo on phone]"});
+  o.syncedAt=new Date().toISOString();
+  return o;
+}
+async function syncNow(manual){
+  if(!unlocked||!syncCfg()||syncBusy)return;
+  syncBusy=true;
+  try{
+    const ib=await gh("inbox.json");
+    let n=0;
+    if(ib){
+      let ops=[];try{ops=JSON.parse(b64d(ib.content))}catch(e){ops=[]}
+      if(Array.isArray(ops)&&ops.length){
+        for(const o of ops){try{if(wxApplyOp(o))n++}catch(e){}}
+        save();render();
+        await ghPut("inbox.json","[]\n",ib.sha,"Wx applied "+ops.length+" change(s)");
+      }
+    }
+    await syncPush(true);
+    if(n&&!manual)toastWx("Claude added "+n+" change"+(n>1?"s":""));
+    if(manual)alert(n?("Synced. Applied "+n+" change"+(n>1?"s":"")+" from Claude."):"Synced with Claude.");
+  }catch(e){if(manual)alert("Sync didn\u2019t work. Check the repository name and key in Settings.")}
+  syncBusy=false;
+}
+async function syncPush(force){
+  if(!syncCfg())return;
+  const body=JSON.stringify(syncSnapshot().people)+JSON.stringify(S.plans||{});
+  if(!force&&body===lastPushed)return;
+  const snap=JSON.stringify(syncSnapshot(),null,1);
+  const cur=await gh("data.json");
+  await ghPut("data.json",snap,cur&&cur.sha,"Wx backup");
+  lastPushed=body;
+}
+function syncSoon(){if(!syncCfg())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>{if(!syncBusy)syncPush(false).catch(()=>{})},4000)}
+function toastWx(t){const d=document.createElement("div");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1c2230;color:#fff;padding:10px 16px;border-radius:12px;font:600 14px system-ui;z-index:99999;box-shadow:0 6px 20px rgba(0,0,0,.4)";document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function syncSetup(){
+  const c=syncCfg()||{};
+  const repo=prompt("Private repository (owner/name)",c.repo||"polsley-ux/wx-data");if(repo===null)return;
+  const token=prompt("Paste your GitHub key (starts with github_pat_)",c.token?"(keep current key)":"");if(token===null)return;
+  const t=token==="(keep current key)"?c.token:token.trim();
+  if(!repo.trim()||!t){localStorage.removeItem(SYNC_KEY);alert("Sync turned off.");return}
+  localStorage.setItem(SYNC_KEY,JSON.stringify({repo:repo.trim(),token:t}));
+  syncNow(true);
+}
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow(false)});
+setInterval(()=>syncNow(false),60000);
 function wxCheckLinkAdd(){
   if(!unlocked)return;
   const h=location.hash||"";
@@ -2912,7 +3015,7 @@ function wxCheckLinkAdd(){
 function pinComplete(){
   const code=pinBuf;
   if(pinPurpose==="unlock"){
-    if(code===String(S.settings.passcode)){pinBuf="";unlocked=true;hideLock();render();setTimeout(wxCheckLinkAdd,300);return}
+    if(code===String(S.settings.passcode)){pinBuf="";unlocked=true;hideLock();render();setTimeout(wxCheckLinkAdd,300);setTimeout(()=>syncNow(false),600);return}
     return pinFail();
   }
   if(pinPurpose==="change-old"){
@@ -2925,7 +3028,7 @@ function pinComplete(){
   if(pinPurpose==="set2"||pinPurpose==="change2"){
     if(code===pinPending){
       S.settings.passcode=code;save();
-      pinBuf="";pinPending=null;pinPurpose="unlock";unlocked=true;hideLock();render();return;
+      pinBuf="";pinPending=null;pinPurpose="unlock";unlocked=true;hideLock();render();setTimeout(()=>syncNow(false),600);return;
     }
     pinPending=null;pinPurpose=pinPurpose==="set2"?"set1":"change1";
     return pinFail(true);
