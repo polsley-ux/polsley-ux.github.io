@@ -12,6 +12,7 @@ Operations:
 - `{"op":"plan","date":"YYYY-MM-DD","slot":"afternoon|evening","match":{name}|null,"event":"Dinner","time":"HH:MM"}` (time optional; 24h), or `"clear":true`
 - `{"op":"delete","match":{...}}` (only when Ryan explicitly asks)
 - `{"op":"spot","spot":{"name","cat","city","country","area","notes","maps"}}` adds or updates a Best place (matched by name + city). Categories: Cocktails, Clubs, Restaurants, Tacos, Chinese, Sushi, Seafood, Italian, Coffee, Brunch, Shopping, Bowling, Gyms, Beach, Parks (new ones are created automatically).
+- `{"op":"photo","match":{name,city},"data":"data:image/jpeg;base64,..."}` sets a contact photo. Make it a 256×256 center-cropped JPEG (quality ~0.85) first. `add` also accepts `"photo"` in the same format.
 - `{"op":"spotdelete","spot":{"name"}}`
 - Plans take `"place":"Place name"`; it links to a Best place with that name, or is saved as free text.
 

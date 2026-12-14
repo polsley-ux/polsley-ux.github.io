@@ -2983,7 +2983,7 @@ function wxAddContact(c,ask){
   if(ask&&wxFind({name,city})&&!confirm(name+" in "+(city||"?")+" is already in Wx. Add again anyway?"))return null;
   const ups=[];
   if(c.firstMeet||c.where||c.outcome){ups.push(normalizeUpdate({id:newUpdId(),date:c.date||dateKey(new Date()),type:"firstMeet",text:(c.firstMeet||"").trim(),where:(c.where||"").trim(),outcome:["great","okay","bad"].includes(c.outcome)?c.outcome:"okay"}))}
-  const fields={name,country,city,tier:[1,2,3].includes(+c.tier)?+c.tier:2,description:(c.description||"").trim(),instagram:normIg(c.instagram||""),whatsapp:(c.whatsapp||"").trim(),notes:(c.notes||"").trim(),photo:null,metVia:(c.metVia||"In person").trim(),status:STATUSES.includes(c.status)?c.status:STATUS_DEFAULT,updates:ups};
+  const fields={name,country,city,tier:[1,2,3].includes(+c.tier)?+c.tier:2,description:(c.description||"").trim(),instagram:normIg(c.instagram||""),whatsapp:(c.whatsapp||"").trim(),notes:(c.notes||"").trim(),photo:/^data:image\//.test(c.photo||"")?c.photo:null,metVia:(c.metVia||"In person").trim(),status:STATUSES.includes(c.status)?c.status:STATUS_DEFAULT,updates:ups};
   const k=lookupCoords(city,country)||peerCoords(city,country,null);
   if(k){fields.lat=k.lat;fields.lng=k.lng}else{fields.lat=null;fields.lng=null}
   const np={id:newId(),lastContacted:null,lastViewed:null,contactLog:[],...fields};
@@ -3023,6 +3023,7 @@ function wxApplyOp(o){
     p.updates=normalizeUpdates([u,...(p.updates||[])]);applyContactFromUpdates(p);return true;
   }
   if(op==="delete"){S.people=people().filter(x=>x!==p);return true}
+  if(op==="photo"){if(!/^data:image\//.test(o.data||""))return false;p.photo=o.data;return true}
   return false;
 }
 function wxAddFromCode(code){
