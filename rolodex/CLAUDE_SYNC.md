@@ -11,8 +11,11 @@ Operations:
 - `{"op":"log","match":{...},"type":"date|text|call|other|firstMeet","text":"...","date":"YYYY-MM-DD"}`
 - `{"op":"plan","date":"YYYY-MM-DD","slot":"afternoon|evening","match":{name}|null,"event":"Dinner","time":"HH:MM"}` (time optional; 24h), or `"clear":true`
 - `{"op":"delete","match":{...}}` (only when Ryan explicitly asks)
+- `{"op":"spot","spot":{"name","cat","city","country","area","notes","maps"}}` adds or updates a Best place (matched by name + city). Categories: Cocktails, Clubs, Restaurants, Tacos, Chinese, Sushi, Seafood, Italian, Coffee, Brunch, Shopping, Bowling, Gyms, Beach, Parks (new ones are created automatically).
+- `{"op":"spotdelete","spot":{"name"}}`
+- Plans take `"place":"Place name"`; it links to a Best place with that name, or is saved as free text.
 
 Always append to the existing inbox array; never overwrite pending ops.
 
 ## Meetups → Apple Calendar
-When Ryan tells Claude about a meetup (in the Claude iPhone app), also create an event in his red "Meetups" Apple calendar, with alerts 1 day before and 2 hours before. Default times when he gives none: afternoon = 12:00 PM, evening = 6:00 PM (his local time). If he gives a time (e.g. 9 AM), put it in the slot's "time" and use it for the calendar event. Meetups he types into Wx himself don't reach the calendar.
+When Ryan tells Claude about a meetup (in the Claude iPhone app), also create an event in his red "Meetups" Apple calendar, with alerts 1 day before and 2 hours before. Event title: "Meetup: <person> · <event>", location = the place name and area. Default times when he gives none: afternoon = 12:00 PM, evening = 6:00 PM (his local time). If he gives a time (e.g. 9 AM), put it in the slot's "time" and use it for the calendar event. Meetups he types into Wx himself don't reach the calendar.

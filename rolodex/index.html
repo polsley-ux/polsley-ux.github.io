@@ -397,7 +397,7 @@ function normalizePlans(raw){
     for(const slot of SLOTS){
       const s=v[slot];if(!s||typeof s!=="object")continue;
       const personId=s.personId||null,event=s.event?String(s.event).trim():"";
-      if(personId||event){day[slot]={personId:personId||null,event:event||""};if(/^\d{2}:\d{2}$/.test(s.time||""))day[slot].time=s.time}
+      if(personId||event){day[slot]={personId:personId||null,event:event||""};if(/^\d{2}:\d{2}$/.test(s.time||""))day[slot].time=s.time;if(s.spotId)day[slot].spotId=String(s.spotId);if(s.place)day[slot].place=String(s.place)}
     }
     if(day.afternoon||day.evening)out[k]=day;
   }
@@ -564,7 +564,7 @@ function setSlot(k,slot,data){
   if(!S.plans)S.plans={};
   const day=Object.assign({},S.plans[k]||{});
   if(!data||!slotFilled(data))delete day[slot];
-  else{day[slot]={personId:data.personId||null,event:(data.event||"").trim()};if(/^\d{2}:\d{2}$/.test(data.time||""))day[slot].time=data.time}
+  else{day[slot]={personId:data.personId||null,event:(data.event||"").trim()};if(/^\d{2}:\d{2}$/.test(data.time||""))day[slot].time=data.time;if(data.spotId)day[slot].spotId=data.spotId;if(data.place&&String(data.place).trim())day[slot].place=String(data.place).trim()}
   if(!slotFilled(day.afternoon)&&!slotFilled(day.evening))delete S.plans[k];
   else S.plans[k]=day;
   save();
@@ -878,6 +878,8 @@ function paint(){
   else if(v.view==="update")paintUpdate(stage,v.id);
   else if(v.view==="quickadd")paintQuickAdd(stage);
   else if(v.view==="tripick")paintTripPick(stage);
+  else if(v.view==="spots")paintSpots(stage);
+  else if(v.view==="spotedit")paintSpotEdit(stage);
   else paintHome(stage);
 }
 
@@ -925,7 +927,9 @@ function planSlotEl(date,slot,data){
   const title0=ev&&p?ev+" · "+p.name:ev||(p?p.name:"");
   const title=(data&&data.time?wxFmtTime(data.time)+" · ":"")+title0;
   txt.appendChild(h("div",{class:"name",text:title}));
-  if(p)txt.appendChild(h("div",{class:"sub",text:[p.city,p.country].filter(Boolean).join(", ")}));
+  const spx=data&&data.spotId?spotById(data.spotId):null,plc=spx?spx.name+(spx.area?", "+spx.area:""):(data&&data.place)||"";
+  if(plc)txt.appendChild(h("div",{class:"sub",text:"📍 "+plc}));
+  else if(p)txt.appendChild(h("div",{class:"sub",text:[p.city,p.country].filter(Boolean).join(", ")}));
   row.appendChild(txt);
   if(p){
     txt.style.cursor="pointer";
@@ -953,7 +957,7 @@ function openPlanPick(date,slot){
 }
 function savePlanPick(){
   if(!pickDraft)return;
-  setSlot(pickDraft.date,pickDraft.slot,{personId:pickDraft.personId,event:pickDraft.event,time:pickDraft.time||""});
+  setSlot(pickDraft.date,pickDraft.slot,{personId:pickDraft.personId,event:pickDraft.event,time:pickDraft.time||"",spotId:pickDraft.spotId||"",place:pickDraft.place||""});
   pickDraft=null;
   nav=[{view:"home"}];
   render("back");
@@ -965,7 +969,7 @@ function paintPlanPick(stage){
   if(!date||!slot){nav=[{view:"home"}];paintHome(stage);return}
   if(!pickDraft||pickDraft.date!==date||pickDraft.slot!==slot){
     const s=planDay(date)[slot]||{};
-    pickDraft={date,slot,personId:s.personId||null,event:s.event||"",time:s.time||"",q:""};
+    pickDraft={date,slot,personId:s.personId||null,event:s.event||"",time:s.time||"",spotId:s.spotId||"",place:s.place||"",q:""};
   }
   const when=parseDate(date);
   stage.appendChild(headerEl({
@@ -978,6 +982,15 @@ function paintPlanPick(stage){
   const tin=h("input",{type:"time",value:pickDraft.time||""});
   tin.addEventListener("change",()=>{pickDraft.time=tin.value||""});
   stage.appendChild(field("Time (optional; default "+(slot==="afternoon"?"12:00 PM":"6:00 PM")+")",tin));
+  const lsel=h("select");lsel.appendChild(h("option",{value:"",text:"No location"}));
+  const lc=spotCity();
+  spotCats().forEach(cat=>{const its=spots().filter(x=>x.cat===cat&&(x.city||"").toLowerCase()===lc.toLowerCase());if(!its.length)return;const og=h("optgroup",{label:cat});its.forEach(x=>og.appendChild(h("option",{value:x.id,text:x.name+(x.area?" · "+x.area:"")})));lsel.appendChild(og)});
+  spots().filter(x=>(x.city||"").toLowerCase()!==lc.toLowerCase()).forEach(x=>lsel.appendChild(h("option",{value:x.id,text:x.name+" ("+x.city+")"})));
+  lsel.appendChild(h("option",{value:"__other",text:"Somewhere else…"}));
+  lsel.value=pickDraft.spotId||(pickDraft.place?"__other":"");
+  if(pickDraft.place&&!pickDraft.spotId){const o=h("option",{value:"__cur",text:pickDraft.place});lsel.insertBefore(o,lsel.lastChild);lsel.value="__cur"}
+  lsel.addEventListener("change",()=>{const v=lsel.value;if(v==="__other"){const t=(prompt("Where?")||"").trim();pickDraft.spotId="";pickDraft.place=t;paint();return}if(v==="__cur")return;pickDraft.spotId=v;pickDraft.place=""});
+  stage.appendChild(field("Location",lsel));
   const search=h("input",{type:"search",placeholder:"Search people or events",value:pickDraft.q||"",autocomplete:"off"});
   stage.appendChild(h("div",{class:"field"},[search]));
   const results=h("div",{id:"pickResults"});
@@ -1817,6 +1830,14 @@ function paintHome(stage){
     tripBtn.appendChild(h("span",{class:"chev",text:"›"}));
     stage.appendChild(tripBtn);
   }
+  const spBtn=h("button",{type:"button",class:"conf-home",onClick:()=>{buzz();spotCityView=null;go({view:"spots"})}});
+  spBtn.appendChild(h("div",{class:"ico",text:"📍"}));
+  const sptxt=h("div",{class:"txt"});
+  sptxt.appendChild(h("div",{text:"Best places"}));
+  const spn=spots().filter(x=>(x.city||"").toLowerCase()===spotCity().toLowerCase()).length;
+  sptxt.appendChild(h("div",{class:"sub",text:spn?spn+" in "+spotCity():"Cocktails, clubs, food, gyms in "+spotCity()}));
+  spBtn.appendChild(sptxt);
+  spBtn.appendChild(h("span",{class:"chev",text:"›"}));
   const qaBtn=h("button",{type:"button",class:"conf-home",onClick:()=>{buzz();startQuickAdd()}});
   qaBtn.appendChild(h("div",{class:"ico",text:"＋"}));
   const qtxt=h("div",{class:"txt"});
@@ -1825,6 +1846,7 @@ function paintHome(stage){
   qaBtn.appendChild(qtxt);
   qaBtn.appendChild(h("span",{class:"chev",text:"›"}));
   stage.appendChild(qaBtn);
+  stage.appendChild(spBtn);
   stage.appendChild(approachesCard());
   const cn=confList().length;
   const confBtn=h("button",{type:"button",class:"conf-home",onClick:()=>{buzz();go({view:"confidence"})}});
@@ -2765,6 +2787,8 @@ function paintSettings(stage){
         }
         S.settings.passcode=keep;
         S.plans=normalizePlans(obj.plans);
+        if(Array.isArray(obj.spots))S.spots=obj.spots;
+        if(Array.isArray(obj.spotCats))S.spotCats=obj.spotCats;
         S.events=obj.events!=null?normalizeEvents(obj.events):DEFAULT_EVENTS.slice();
         S.confidence=normalizeConfidence(obj.confidence);
         S.trip=normalizeTrip(obj.trip);
@@ -2882,6 +2906,70 @@ function keyDigit(d){
 }
 
 
+
+/* ---- Best places ---- */
+const SPOT_CATS_DEFAULT=["Cocktails","Clubs","Restaurants","Tacos","Chinese","Sushi","Seafood","Italian","Coffee","Brunch","Shopping","Bowling","Gyms","Beach","Parks"];
+function spots(){if(!Array.isArray(S.spots))S.spots=[];return S.spots}
+function spotCats(){if(!Array.isArray(S.spotCats)||!S.spotCats.length)S.spotCats=SPOT_CATS_DEFAULT.slice();return S.spotCats}
+function spotById(id){return spots().find(x=>x.id===id)}
+function spotCity(){return (S.trip&&S.trip.city)||(S.settings&&S.settings.homeCity)||"Tijuana"}
+function spotCityList(){const set=new Set([spotCity()]);spots().forEach(x=>{if(x.city)set.add(x.city)});return [...set]}
+function spotSave(o){
+  const name=(o.name||"").trim();if(!name)return null;
+  const city=(o.city||spotCity()).trim();
+  let x=o.id?spotById(o.id):spots().find(y=>y.name.trim().toLowerCase()===name.toLowerCase()&&(y.city||"").toLowerCase()===city.toLowerCase());
+  if(!x){x={id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};spots().push(x)}
+  const cat=(o.cat||o.category||x.cat||"Restaurants").trim();
+  if(!spotCats().some(c=>c.toLowerCase()===cat.toLowerCase()))spotCats().push(cat);
+  Object.assign(x,{name,city,country:(o.country||x.country||(S.settings&&S.settings.homeCountry)||"Mexico").trim(),cat,area:(o.area!=null?o.area:x.area||"").trim(),notes:(o.notes!=null?o.notes:x.notes||"").trim(),maps:(o.maps!=null?o.maps:x.maps||"").trim()});
+  return x;
+}
+function spotMapsUrl(x){return x.maps||("https://maps.apple.com/?q="+encodeURIComponent(x.name+", "+(x.area?x.area+", ":"")+x.city))}
+let spotCityView=null,spotDraft=null;
+function paintSpots(stage){
+  const city=spotCityView||spotCity();
+  stage.appendChild(headerEl({back:true,eyebrow:"Best places",title:city,action2:()=>{buzz();spotDraft={city,cat:"",name:"",area:"",notes:"",maps:""};go({view:"spotedit"})},actionLabel2:"Add",actionIcon2:svgIcon("M12 5v14M5 12h14",20)}));
+  const cities=spotCityList();
+  if(cities.length>1){const ch=h("div",{class:"chips",style:{marginBottom:"14px"}});cities.forEach(c=>ch.appendChild(h("button",{type:"button",class:"chip"+(c===city?" on":""),text:c,onClick:()=>{spotCityView=c;buzz();paint()}})));stage.appendChild(ch)}
+  const list=spots().filter(x=>(x.city||"").toLowerCase()===city.toLowerCase());
+  if(!list.length){stage.appendChild(h("div",{class:"card empty",text:"No places yet. Tap + to add one, or tell Claude."}));}
+  spotCats().forEach(cat=>{
+    const items=list.filter(x=>x.cat===cat);if(!items.length)return;
+    stage.appendChild(h("div",{class:"section",text:cat}));
+    const card=h("div",{class:"card",style:{padding:"4px 0"}});
+    items.forEach(x=>{
+      const row=h("button",{class:"row",type:"button",onClick:()=>{buzz();spotDraft=Object.assign({},x);go({view:"spotedit"})}});
+      const txt=h("div",{class:"txt"});
+      txt.appendChild(h("div",{class:"name",text:x.name}));
+      const sub=[x.area,x.notes].filter(Boolean).join(" · ");if(sub)txt.appendChild(h("div",{class:"sub",text:sub}));
+      row.appendChild(txt);row.appendChild(h("div",{class:"side"},[h("span",{class:"chev",text:"›"})]));
+      card.appendChild(row);
+    });
+    stage.appendChild(card);
+  });
+}
+function paintSpotEdit(stage){
+  if(!spotDraft){nav=[{view:"home"}];paintHome(stage);return}
+  const d=spotDraft,isNew=!d.id;
+  stage.appendChild(headerEl({back:true,title:isNew?"New place":"Edit place"}));
+  const mk=(k,ph)=>{const i=h("input",{type:"text",placeholder:ph||"",autocapitalize:"words"});i.value=d[k]||"";i.addEventListener("input",()=>{d[k]=i.value});return i};
+  stage.appendChild(field("Name",mk("name","Place name")));
+  const sel=h("select");spotCats().forEach(c=>sel.appendChild(h("option",{value:c,text:c})));sel.appendChild(h("option",{value:"__new",text:"+ New category…"}));
+  sel.value=d.cat||spotCats()[0];d.cat=sel.value;
+  sel.addEventListener("change",()=>{if(sel.value==="__new"){const n=(prompt("New category")||"").trim();if(n){if(!spotCats().includes(n))spotCats().push(n);d.cat=n;paint();return}sel.value=d.cat}else d.cat=sel.value});
+  stage.appendChild(field("Category",sel));
+  stage.appendChild(field("City",mk("city","City")));
+  stage.appendChild(field("Area / neighborhood",mk("area","e.g. Zona Río")));
+  stage.appendChild(field("Notes",mk("notes","Why it's good")));
+  stage.appendChild(field("Map link (optional)",mk("maps","Paste a Maps link")));
+  const row=h("div",{class:"pbtns"});
+  row.appendChild(h("button",{class:"pbtn",type:"button",text:"Save",onClick:()=>{if(!(d.name||"").trim()){alert("Add a name.");return}spotSave(d);save();spotCityView=d.city;spotDraft=null;nav.pop();render("back")}}));
+  if(!isNew){
+    row.appendChild(h("button",{class:"pbtn",type:"button",text:"Open map",onClick:()=>window.open(spotMapsUrl(d),"_blank")}));
+    row.appendChild(h("button",{class:"pbtn",type:"button",text:"Delete",onClick:()=>{if(!confirm("Delete "+d.name+"?"))return;S.spots=spots().filter(x=>x.id!==d.id);save();spotDraft=null;nav.pop();render("back")}}));
+  }
+  stage.appendChild(row);
+}
 function wxFmtTime(t){const[a,b]=t.split(":").map(Number);return ((a%12)||12)+(b?":"+String(b).padStart(2,"0"):"")+(a<12?" AM":" PM")}
 function wxFind(c){
   if(c.id){const p=byId(String(c.id));if(p)return p}
@@ -2907,6 +2995,8 @@ function wxAddContact(c,ask){
 function wxApplyOp(o){
   const op=o.op||"add";
   if(op==="add")return !!wxAddContact(o.contact||o,false);
+  if(op==="spot")return !!spotSave(o.spot||o);
+  if(op==="spotdelete"){const n=String((o.spot||o).name||"").trim().toLowerCase();const b=spots().length;S.spots=spots().filter(x=>x.name.trim().toLowerCase()!==n);return S.spots.length<b}
   if(op==="plan"){
     const d=String(o.date||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
     const slot=o.slot==="afternoon"?"afternoon":"evening";
@@ -2914,7 +3004,9 @@ function wxApplyOp(o){
     const who=o.match||(o.name?{name:o.name,city:o.city}:null);
     const q=who?wxFind(who):null;
     if(who&&!q&&!o.event)return false;
-    setSlot(d,slot,{personId:q?q.id:null,event:o.event||"",time:o.time||""});return true;
+    let spotId="",place="";
+    if(o.place){const pl=String(o.place).trim();const f=spots().find(x=>x.name.trim().toLowerCase()===pl.toLowerCase());if(f)spotId=f.id;else place=pl}
+    setSlot(d,slot,{personId:q?q.id:null,event:o.event||"",time:o.time||"",spotId,place});return true;
   }
   const p=wxFind(o.match||o.contact||o);if(!p)return false;
   if(op==="update"){
@@ -2990,7 +3082,7 @@ async function syncNow(manual){
 }
 async function syncPush(force){
   if(!syncCfg())return;
-  const body=JSON.stringify(syncSnapshot().people)+JSON.stringify(S.plans||{});
+  const body=JSON.stringify(syncSnapshot().people)+JSON.stringify(S.plans||{})+JSON.stringify(S.spots||[]);
   if(!force&&body===lastPushed)return;
   const snap=JSON.stringify(syncSnapshot(),null,1);
   const cur=await gh("data.json");
