@@ -2911,9 +2911,9 @@ function keyDigit(d){
 
 
 /* ---- Best places ---- */
-const SPOT_CATS_DEFAULT=["Cocktails","Clubs","Restaurants","Tacos","Chinese","Sushi","Seafood","Italian","Coffee","Brunch","Shopping","Bowling","Gyms","Beach","Parks"];
+const SPOT_CATS_DEFAULT=["Cocktails","Clubs","Restaurants","Tacos","Chinese","Sushi","Seafood","Italian","Coffee","Brunch","Shopping","Bowling","Gyms","Massage","Beach","Parks"];
 function spots(){if(!Array.isArray(S.spots))S.spots=[];return S.spots}
-function spotCats(){if(!Array.isArray(S.spotCats)||!S.spotCats.length)S.spotCats=SPOT_CATS_DEFAULT.slice();return S.spotCats}
+function spotCats(){if(!Array.isArray(S.spotCats)||!S.spotCats.length)S.spotCats=SPOT_CATS_DEFAULT.slice();SPOT_CATS_DEFAULT.forEach(c=>{if(!S.spotCats.includes(c))S.spotCats.push(c)});return S.spotCats}
 function spotById(id){return spots().find(x=>x.id===id)}
 function spotCity(){return (S.trip&&S.trip.city)||(S.settings&&S.settings.homeCity)||"Tijuana"}
 function spotCityList(){const set=new Set([spotCity()]);spots().forEach(x=>{if(x.city)set.add(x.city)});return [...set]}
