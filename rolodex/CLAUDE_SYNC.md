@@ -12,6 +12,8 @@ Operations:
 - `{"op":"plan","date":"YYYY-MM-DD","slot":"afternoon|evening","match":{name}|null,"event":"Dinner","time":"HH:MM"}` (time optional; 24h), or `"clear":true`
 - `{"op":"delete","match":{...}}` (only when Ryan explicitly asks)
 - `{"op":"spot","spot":{"name","cat","city","country","area","notes","maps"}}` adds or updates a Best place (matched by name + city). Categories: Cocktails, Clubs, Restaurants, Tacos, Chinese, Sushi, Seafood, Italian, Coffee, Brunch, Shopping, Bowling, Gyms, Massage, Beach, Parks (new ones are created automatically).
+- `{"op":"askout","match":{name,city},"kind":"askout|meetup","note":"..."}` puts someone on the home "Ask out & meet up" list (`"remove":true` takes them off). Ryan taps ✓ Done in the app, which logs it.
+- `{"op":"birthday","match":{name,city},"birthday":"YYYY-MM-DD"}` (or "MM-DD" if no year). Home shows a "Birthdays this week" card plus a reminder banner on open when anyone's birthday is within 7 days.
 - `{"op":"photo","match":{name,city},"data":"data:image/jpeg;base64,..."}` sets a contact photo. Make it a 256×256 center-cropped JPEG (quality ~0.85) first. `add` also accepts `"photo"` in the same format.
 - `{"op":"where","from":"YYYY-MM-DD","to":"YYYY-MM-DD","city","country","note"}` sets where Ryan will be (or `"clear":true`). Fill from his Apple Calendar (hotel stays, CrewSchedule) when he asks. data.json has `where` (by date) and `here` (last phone location: lat/lng, nearest known city, time; updated only when Wx is opened).
 - Spots also take `"rating"` (1–5, halves OK) and `"review"` (his words). Lists sort best-rated first.

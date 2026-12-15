@@ -518,6 +518,44 @@ function approachStats(){
   }
   return {week,weekGreat,weekPct:week?Math.round(100*weekGreat/week):null,month,monthGreat,monthPct:month?Math.round(100*monthGreat/month):null};
 }
+function bdayNext(b){
+  const m=String(b||"").match(/(\d{2})-(\d{2})$/);if(!m)return null;
+  const t=startOfDay(new Date());let d=new Date(t.getFullYear(),+m[1]-1,+m[2]);if(d<t)d=new Date(t.getFullYear()+1,+m[1]-1,+m[2]);
+  return {date:d,days:Math.round((d-t)/864e5)};
+}
+function wxMiniRow(p,sub,btn){
+  const row=h("div",{class:"aprow",style:{cursor:"pointer"}});
+  row.appendChild(avatarEl(p,36));
+  row.appendChild(h("div",{class:"txt"},[h("div",{class:"name",text:p.name}),h("div",{class:"sub",text:sub})]));
+  row.addEventListener("click",()=>{buzz();go({view:"profile",id:p.id})});
+  if(btn){btn.addEventListener("click",e=>e.stopPropagation());row.appendChild(btn)}
+  return row;
+}
+function birthdaysCard(){
+  const L=[];for(const p of people()){const n=bdayNext(p.birthday);if(n&&n.days<=7)L.push({p,n})}
+  if(!L.length)return null;
+  L.sort((a,b)=>a.n.days-b.n.days);
+  const card=h("div",{class:"card apcard"});
+  card.appendChild(h("div",{class:"section",style:{margin:"0 0 4px"},text:"🎂 Birthdays this week"}));
+  for(const {p,n} of L){
+    const when=n.days===0?"Today! 🎉":n.days===1?"Tomorrow":n.date.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+    let age="";const y=String(p.birthday).match(/^(\d{4})-/);if(y)age=" · turns "+(n.date.getFullYear()-+y[1]);
+    card.appendChild(wxMiniRow(p,when+age));
+  }
+  return card;
+}
+function askOutCard(){
+  const L=people().filter(p=>p.askOut);
+  const card=h("div",{class:"card apcard"});
+  card.appendChild(h("div",{class:"section",style:{margin:"0 0 4px"},text:"💬 Ask out & meet up"}));
+  if(!L.length){card.appendChild(h("div",{class:"sub",style:{padding:"6px 0"},text:"No one on the list. Tell Claude who to add."}));return card}
+  L.sort((a,b)=>String(a.askOutSince||"").localeCompare(String(b.askOutSince||"")));
+  for(const p of L){
+    const b=h("button",{type:"button",class:"pbtn",style:{padding:"8px 12px"},text:"✓ Done",onClick:()=>{buzz();const mu=p.askOutKind==="meetup";p.askOut=false;p.updates=normalizeUpdates([normalizeUpdate({id:newUpdId(),date:dateKey(new Date()),type:"text",text:mu?"Reached out to meet up":"Asked out"}),...(p.updates||[])]);save();render()}});
+    card.appendChild(wxMiniRow(p,(p.askOutKind==="meetup"?"Meet up":"Ask out")+(p.askOutNote?" · "+p.askOutNote:""),b));
+  }
+  return card;
+}
 function approachesCard(){
   const s=approachStats();
   const card=h("div",{class:"card apcard"});
@@ -1875,6 +1913,8 @@ function paintHome(stage){
     actionIcon3:svgIcon("M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zM19.4 13a7.7 7.7 0 0 0 .1-2l2-1.5-2-3.5-2.4 1a7.6 7.6 0 0 0-1.7-1L15 4h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1L6.5 6.5l-2 3.5 2 1.5a7.7 7.7 0 0 0 .1 2l-2 1.5 2 3.5 2.4-1a7.6 7.6 0 0 0 1.7 1L11 22h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.5-2-1.5z",18)
   }));
   stage.appendChild(approachesCard());
+  stage.appendChild(askOutCard());
+  {const bc=birthdaysCard();if(bc)stage.appendChild(bc)}
   maybeOfferTrip();
   if(S.trip&&S.trip.city)stage.appendChild(travelBanner());
   else if(tripOffer&&tripOffer.city)stage.appendChild(tripOfferBanner());
@@ -2064,6 +2104,8 @@ function paintProfile(stage,id){
   });
   prof.appendChild(stRow);
   if(p.description)prof.appendChild(h("p",{class:"pdesc",text:p.description}));
+  if(p.birthday){const m=String(p.birthday).match(/^(?:(\d{4})-)?(\d{2})-(\d{2})$/);if(m){const d=new Date(2000,+m[2]-1,+m[3]);let t="🎂 "+d.toLocaleDateString(undefined,{month:"long",day:"numeric"});if(m[1]){const n=new Date();let a=n.getFullYear()-+m[1];if(n.getMonth()<+m[2]-1||(n.getMonth()===+m[2]-1&&n.getDate()<+m[3]))a--;t+=", "+m[1]+" · "+a}prof.appendChild(h("p",{class:"pdesc",text:t}))}}
+  if(p.askOut)prof.appendChild(h("p",{class:"pdesc",text:p.askOutKind==="meetup"?"💬 On your meet-up list":"💬 On your ask-out list"}));
   stage.appendChild(prof);
 
   const actions=h("div",{class:"card"});
@@ -3133,6 +3175,8 @@ function wxApplyOp(o){
     p.updates=normalizeUpdates([u,...(p.updates||[])]);applyContactFromUpdates(p);return true;
   }
   if(op==="delete"){S.people=people().filter(x=>x!==p);return true}
+  if(op==="askout"){p.askOut=!o.remove;if(!o.remove){p.askOutSince=p.askOutSince||dateKey(new Date());p.askOutNote=String(o.note||p.askOutNote||"");p.askOutKind=o.kind==="meetup"?"meetup":"askout"}else{p.askOutNote=""}return true}
+  if(op==="birthday"){const b=String(o.birthday||"");if(!/^(\d{4}-)?\d{2}-\d{2}$/.test(b))return false;p.birthday=b;return true}
   if(op==="photo"){if(!/^data:image\//.test(o.data||""))return false;p.photo=o.data;return true}
   return false;
 }
@@ -3201,6 +3245,18 @@ async function syncPush(force){
   lastPushed=body;
 }
 function syncSoon(){if(!syncCfg())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>{if(!syncBusy)syncPush(false).catch(()=>{})},4000)}
+function wxBdayReminder(){
+  if(document.getElementById("bdayrem"))return;
+  const L=[];for(const p of people()){const n=bdayNext(p.birthday);if(n&&n.days<=7)L.push({p,n})}
+  if(!L.length)return;L.sort((a,b)=>a.n.days-b.n.days);
+  const txt=L.map(({p,n})=>p.name+" "+(n.days===0?"today":n.days===1?"tomorrow":n.date.toLocaleDateString(undefined,{weekday:"short"}))).join(" · ");
+  const d=document.createElement("div");d.id="bdayrem";
+  d.style.cssText="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);background:#2a2140;border:1px solid #5b4a8a;color:#fff;padding:12px 40px 12px 14px;border-radius:14px;font:500 14px/1.35 system-ui;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:opacity .3s";
+  d.innerHTML='<div style="font-weight:700;margin-bottom:2px">🎂 Birthday'+(L.length>1?"s":"")+' this week</div><div></div><span style="position:absolute;right:12px;top:8px;font-size:20px;opacity:.7">×</span>';
+  d.children[1].textContent=txt;
+  d.addEventListener("click",()=>{d.style.opacity="0";setTimeout(()=>d.remove(),300)});
+  document.body.appendChild(d);setTimeout(()=>{if(d.isConnected){d.style.opacity="0";setTimeout(()=>d.remove(),300)}},9000);
+}
 function toastWx(t){const d=document.createElement("div");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1c2230;color:#fff;padding:10px 16px;border-radius:12px;font:600 14px system-ui;z-index:99999;box-shadow:0 6px 20px rgba(0,0,0,.4)";document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 function syncSetup(){
   const c=syncCfg()||{};
@@ -3223,7 +3279,7 @@ function wxCheckLinkAdd(){
 function pinComplete(){
   const code=pinBuf;
   if(pinPurpose==="unlock"){
-    if(code===String(S.settings.passcode)){pinBuf="";unlocked=true;hideLock();render();setTimeout(wxCheckLinkAdd,300);setTimeout(()=>syncNow(false),600);setTimeout(trackHere,900);return}
+    if(code===String(S.settings.passcode)){pinBuf="";unlocked=true;hideLock();render();setTimeout(wxCheckLinkAdd,300);setTimeout(wxBdayReminder,2500);setTimeout(()=>syncNow(false),600);setTimeout(trackHere,900);return}
     return pinFail();
   }
   if(pinPurpose==="change-old"){
@@ -3236,7 +3292,7 @@ function pinComplete(){
   if(pinPurpose==="set2"||pinPurpose==="change2"){
     if(code===pinPending){
       S.settings.passcode=code;save();
-      pinBuf="";pinPending=null;pinPurpose="unlock";unlocked=true;hideLock();render();setTimeout(()=>syncNow(false),600);return;
+      pinBuf="";pinPending=null;pinPurpose="unlock";unlocked=true;hideLock();render();setTimeout(wxBdayReminder,2500);setTimeout(()=>syncNow(false),600);return;
     }
     pinPending=null;pinPurpose=pinPurpose==="set2"?"set1":"change1";
     return pinFail(true);
