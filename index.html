@@ -85,6 +85,11 @@ button:disabled{opacity:.45}
 .protein.pdone .undo{pointer-events:auto}
 .pcongrats{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:10000;background:rgba(10,14,22,.92);border:1px solid #2fd47a;border-radius:20px;padding:18px 26px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:40px;animation:pcg 2.6s ease forwards;font-family:system-ui,-apple-system,sans-serif}.pcongrats b{font-size:26px;color:#fff}.pcongrats span{font-size:15px;color:#9fe3b8;font-weight:600}
 @keyframes pcg{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
+.gymem{position:fixed;top:-60px;z-index:9999;pointer-events:none;animation:gymfall 2s cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes gymfall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(115vh) rotate(360deg);opacity:.9}}
+.gymmsg{min-width:250px;max-width:86vw;position:fixed;left:50%;top:42%;z-index:10000;transform:translate(-50%,-50%);background:linear-gradient(135deg,#2a1d05,#3b2108);border:1px solid #ff9f1a;border-radius:22px;padding:18px 26px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:system-ui,-apple-system,sans-serif;animation:gymin 2.4s ease forwards;box-shadow:0 0 40px rgba(255,159,26,.35)}
+.gymmsg .ic{font-size:44px}.gymmsg b{white-space:nowrap;font-size:26px;color:#ffcf6b}.gymmsg span:last-child{font-size:15px;color:#ffe3b0;font-weight:600;text-align:center}
+@keyframes gymin{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}22%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
 </style></head><body>
 <a id="gog" class="gog" target="_blank" rel="noopener"></a>
 <header>
@@ -109,6 +114,13 @@ function celebrate(){
   const msg=document.createElement("div");msg.className="pcongrats";msg.innerHTML="🎉<b>Congrats!</b><span>150 g protein today</span>";document.body.appendChild(msg);
   let t=0;(function f(){x.clearRect(0,0,W,H);P.forEach(p=>{p.vy+=0.6;p.vx*=0.99;p.x+=p.vx;p.y+=p.vy;p.r+=0.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++t<110)requestAnimationFrame(f);else c.remove()})();
   if(navigator.vibrate)navigator.vibrate([40,60,40]);setTimeout(()=>msg.remove(),2600);
+}
+function gymCelebrate(cat){
+  const lines=["Showed up. That's the win.","Gym day logged. Stay hard.","Another brick in the wall.","You did what most won't.","Discipline beats motivation.","Callus the mind. 💀","Who's gonna carry the boats?!"];
+  const em=["💪","🔥","🏋️","⚡️","🦾","🏆"];
+  for(let i=0;i<34;i++){const e=document.createElement("div");e.className="gymem";e.textContent=em[i%em.length];e.style.left=(Math.random()*100)+"vw";e.style.animationDelay=(Math.random()*0.6)+"s";e.style.fontSize=(22+Math.random()*26)+"px";document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+  const m=document.createElement("div");m.className="gymmsg";m.innerHTML='<span class="ic">'+(ICONS[cat]||"💪")+'</span><b>'+cat.charAt(0).toUpperCase()+cat.slice(1)+' done!</b><span>'+lines[Math.floor(Math.random()*lines.length)]+'</span>';document.body.appendChild(m);setTimeout(()=>m.remove(),2400);
+  if(navigator.vibrate)navigator.vibrate([25,40,25,40,60]);
 }
 const CATS=["back","abs","chest","shoulder","arms","legs"];
 const ICONS={back:"🧗",abs:"🔥",chest:"🏋️",shoulder:"🤾",arms:"💪",legs:"🦵"};
@@ -160,7 +172,7 @@ function render(){
     b.className="tile"+(done?" done":"")+(popId===c?" pop":"");b.disabled=future;
     b.innerHTML='<span class="chk"></span><span class="ico">'+ICONS[c]+'</span><span class="name">'+c+'</span>';
     b.onclick=()=>{if(done){if(!confirm("Undo "+c+" for "+FULL[sel]+"?"))return;entry.checked=entry.checked.filter(x=>x!==c)}else{entry.checked.push(c);buzz()}
-      popId=c;S.log[k]=entry;save();render()};grid.appendChild(b)});
+      popId=c;S.log[k]=entry;save();render();if(!done)gymCelebrate(c)};grid.appendChild(b)});
   main.appendChild(grid);
   const counter=(field,title,unit,amounts,fmt)=>{
     const hh=document.createElement("div");hh.className="section";hh.innerHTML="<span>"+title+"</span><span>today</span>";main.appendChild(hh);
@@ -168,12 +180,13 @@ function render(){
     const arr=entry[field],hs=field==="stepsLog"?(entry.health||0):0,tot=hs+arr.reduce((a,b)=>a+b,0);
     pr.innerHTML='<div class="ptotal"><span class="v'+(popId===field?" pop":"")+'" style="display:inline-block">'+fmt(tot)+'</span><span class="u">'+unit+'</span>'+(arr.length&&!future?'<button class="undo">Undo '+fmt(arr[arr.length-1])+'</button>':'')+'</div>'+(field==="stepsLog"&&entry.healthAt?'<div class="hsync">❤️ '+n(entry.health)+' from Apple Health · synced '+new Date(entry.healthAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</div>':'')+'<div class="pbtns"></div>';
     amounts.forEach(g=>{const b=document.createElement("button");b.className="pbtn";b.disabled=future;b.innerHTML="+"+fmt(g)+(unit==="g"?"<small>g</small>":"");
-      b.onclick=()=>{const before=hs+arr.reduce((a,c)=>a+c,0);arr.push(g);buzz();popId=field;S.log[k]=entry;save();render();if(field==="protein"&&before<PGOAL&&before+g>=PGOAL)celebrate()};pr.querySelector(".pbtns").appendChild(b)});
+      b.onclick=()=>{const before=hs+arr.reduce((a,c)=>a+c,0);arr.push(g);buzz();popId=field;S.log[k]=entry;save();render();if(field==="protein"&&before<PGOAL&&before+g>=PGOAL&&k===TK){try{localStorage.setItem("pgoal.cel",k)}catch(e){}celebrate()}};pr.querySelector(".pbtns").appendChild(b)});
     const u=pr.querySelector(".undo");if(u)u.onclick=()=>{arr.pop();S.log[k]=entry;save();render()};
     if(field==="protein"){
       const met=tot>=PGOAL;
       const bar=document.createElement("div");bar.className="pgoal";bar.innerHTML='<div class="pgbar"><i style="width:'+Math.min(100,Math.round(tot/PGOAL*100))+'%"></i></div><span>'+(met?"Goal hit":fmt(tot)+" / "+PGOAL+" g goal")+'</span>';
       pr.insertBefore(bar,pr.querySelector(".pbtns"));
+      if(met&&k===TK){let c0="";try{c0=localStorage.getItem("pgoal.cel")||""}catch(e){}if(c0!==k){try{localStorage.setItem("pgoal.cel",k)}catch(e){}setTimeout(celebrate,400)}}
       if(met){pr.classList.add("pdone");const d=document.createElement("div");d.className="pdonebadge";d.innerHTML='<b>✅ Protein complete</b><span>'+fmt(tot)+' g · goal '+PGOAL+' g crushed 💪</span>';pr.appendChild(d)}
     }
     main.appendChild(pr);
