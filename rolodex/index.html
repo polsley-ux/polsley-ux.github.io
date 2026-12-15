@@ -227,6 +227,7 @@ input[type=date],input[type=time]{color-scheme:dark;min-height:48px}
 #todaybar{white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(20,24,34,.94);color:var(--text);font:600 14px system-ui,-apple-system,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
 #stage{padding-bottom:84px}
 .dirbtn{display:inline-block;margin-top:6px;padding:5px 11px;border-radius:999px;background:var(--accent);color:#fff!important;font:600 12.5px system-ui,-apple-system,sans-serif;text-decoration:none}
+.apmot{padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
 </style>
 </head><body>
 <div id="app"><div id="stage"></div></div>
@@ -544,6 +545,14 @@ function approachesCard(){
     row.appendChild(st);
     return row;
   };
+  {
+    const M=Array.isArray(S.motivation)?S.motivation:[];
+    if(M.length){
+      const w=h("div",{class:"apmot"});
+      M.forEach(m=>{const a=h("a",{class:"dirbtn",href:m.url,target:"_blank",rel:"noopener",text:"▶ "+m.title});a.style.margin="4px 6px 0 0";w.appendChild(a)});
+      card.appendChild(w);
+    }
+  }
   card.appendChild(mk("This week",s.week,s.weekPct));
   card.appendChild(mk("This month",s.month,s.monthPct));
   {
@@ -572,7 +581,7 @@ function load(){
       st.homeCountry=(raw.settings.homeCountry&&String(raw.settings.homeCountry).trim())||"Mexico";
     }
     const countries=Array.isArray(raw.countries)?normalizeCountries(raw.countries):countriesFromPeople(raw.people);
-    return {people:normalizePeople(raw.people),countries,settings:st,plans:normalizePlans(raw.plans),events:normalizeEvents(raw.events!=null?raw.events:DEFAULT_EVENTS),confidence:normalizeConfidence(raw.confidence),memories:normalizeMemories(raw.memories),trip:normalizeTrip(raw.trip),spots:Array.isArray(raw.spots)?raw.spots:[],spotCats:Array.isArray(raw.spotCats)?raw.spotCats:undefined,where:(raw.where&&typeof raw.where==="object")?raw.where:{},here:raw.here||null};
+    return {people:normalizePeople(raw.people),countries,settings:st,plans:normalizePlans(raw.plans),events:normalizeEvents(raw.events!=null?raw.events:DEFAULT_EVENTS),confidence:normalizeConfidence(raw.confidence),memories:normalizeMemories(raw.memories),trip:normalizeTrip(raw.trip),spots:Array.isArray(raw.spots)?raw.spots:[],spotCats:Array.isArray(raw.spotCats)?raw.spotCats:undefined,where:(raw.where&&typeof raw.where==="object")?raw.where:{},here:raw.here||null,motivation:Array.isArray(raw.motivation)?raw.motivation:[]};
   }catch(e){return defaultState()}
 }
 let S=load();
@@ -3096,6 +3105,7 @@ function wxApplyOp(o){
     return true;
   }
   if(op==="spot")return !!spotSave(o.spot||o);
+  if(op==="motivation"){if(!Array.isArray(S.motivation))S.motivation=[];const u=String(o.url||"");if(!/^https:\/\//.test(u))return false;const ex=S.motivation.find(m=>m.url===u);if(o.remove){S.motivation=S.motivation.filter(m=>m.url!==u);return true}if(ex)ex.title=o.title||ex.title;else S.motivation.push({title:String(o.title||"Watch"),url:u});return true}
   if(op==="spotdelete"){const n=String((o.spot||o).name||"").trim().toLowerCase();const b=spots().length;S.spots=spots().filter(x=>x.name.trim().toLowerCase()!==n);return S.spots.length<b}
   if(op==="plan"){
     const d=String(o.date||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;

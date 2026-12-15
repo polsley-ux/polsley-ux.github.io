@@ -15,6 +15,7 @@ Operations:
 - `{"op":"photo","match":{name,city},"data":"data:image/jpeg;base64,..."}` sets a contact photo. Make it a 256×256 center-cropped JPEG (quality ~0.85) first. `add` also accepts `"photo"` in the same format.
 - `{"op":"where","from":"YYYY-MM-DD","to":"YYYY-MM-DD","city","country","note"}` sets where Ryan will be (or `"clear":true`). Fill from his Apple Calendar (hotel stays, CrewSchedule) when he asks. data.json has `where` (by date) and `here` (last phone location: lat/lng, nearest known city, time; updated only when Wx is opened).
 - Spots also take `"rating"` (1–5, halves OK) and `"review"` (his words). Lists sort best-rated first.
+- `{"op":"motivation","title","url"}` adds a motivation video link to the Approaches card (`"remove":true` to remove).
 - `{"op":"spotdelete","spot":{"name"}}`
 - Plans take `"place":"Place name"`; it links to a Best place with that name, or is saved as free text.
 
