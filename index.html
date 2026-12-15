@@ -37,9 +37,9 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:1px 0 0}
 .ex:first-child{border-top:0;padding-top:2px}.ex:last-child{padding-bottom:2px}
 .th{width:44px;height:44px;border-radius:12px;background:#16213a;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
 .ex .t{flex:1;min-width:0}.ex .t b{display:block;font-size:15.5px;font-weight:700;text-transform:capitalize}.ex .t span{font-size:12.5px;color:var(--muted)}
-.ex.done .t span{color:var(--blue3)}
+.ex.done .t span{color:#5fd38a;font-weight:600}
 .ck{width:28px;height:28px;border-radius:8px;border:2px solid #3a3d44;flex:none;display:flex;align-items:center;justify-content:center;transition:all .2s}
-.ex.done .ck{background:var(--blue);border-color:var(--blue)}
+.ex.done .ck{background:#34c759;border-color:#34c759}
 .ex.done .ck::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .ex.off{opacity:.5}
 .vlink{color:var(--blue3);text-decoration:none}
@@ -184,7 +184,7 @@ function render(){
     if(!future&&avail.length&&!left.length)main.appendChild(el("div","banner","🏆 Rotation complete! Everything resets tomorrow."));
     const mg=el("div","card");
     avail.forEach(c=>{const done=entry.checked.includes(c);const ld=lastDone(c,day);
-      const sub=done?(k===TK?"Done today":"Done"):ld==null?"Not done yet":ld===1?"Last: yesterday":"Last: "+ld+" days ago";
+      const sub=done?"Completed":ld==null?"Not done yet":ld===1?"Last: yesterday":"Last: "+ld+" days ago";
       const b=el("button","ex"+(done?" done":"")+(popId===c?" pop":"")+(future?" off":""),'<div class="th">'+ICONS[c]+'</div><div class="t"><b>'+c+'</b><span>'+sub+'</span></div><div class="ck"></div>');
       b.onclick=()=>{if(future)return;if(done){if(!confirm("Undo "+c+" for "+FULL[sel]+"?"))return;entry.checked=entry.checked.filter(x=>x!==c)}else{entry.checked.push(c);buzz()}popId=c;S.log[k]=entry;save();render();if(!done)gymCelebrate(c)};
       mg.appendChild(b)});
@@ -195,7 +195,7 @@ function render(){
     const shown=DAILY.filter(([id])=>entry.daily[id]||!prevD[id]);
     if(!shown.length)list.appendChild(el("div","ex",'<div class="th">😌</div><div class="t"><b style="text-transform:none">Rest day</b><span>Both are back tomorrow.</span></div>'));
     shown.forEach(([id,label,ic])=>{const done=!!entry.daily[id];
-      const b=el("div","ex"+(done?" done":"")+(popId===id?" pop":"")+(future?" off":""),'<div class="th">'+ic+'</div><div class="t"><b style="text-transform:none">'+label+'</b><span>'+(VIDEOS[id]?'<a class="vlink" href="'+VIDEOS[id]+'" target="_blank" rel="noopener">▶ Watch</a>':'')+(done?(VIDEOS[id]?' · ':'')+'Done':'')+'</span></div><div class="ck"></div>');
+      const b=el("div","ex"+(done?" done":"")+(popId===id?" pop":"")+(future?" off":""),'<div class="th">'+ic+'</div><div class="t"><b style="text-transform:none">'+label+'</b><span>'+(VIDEOS[id]?'<a class="vlink" href="'+VIDEOS[id]+'" target="_blank" rel="noopener">▶ Watch</a>':'')+(done?(VIDEOS[id]?' · ':'')+'Completed':'')+'</span></div><div class="ck"></div>');
       b.setAttribute("role","button");const vl=b.querySelector(".vlink");if(vl)vl.onclick=ev=>ev.stopPropagation();
       b.onclick=()=>{if(future)return;entry.daily[id]=!done;if(!done)buzz();popId=id;S.log[k]=entry;save();render()};list.appendChild(b)});
     main.appendChild(list);
