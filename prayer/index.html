@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prayer">
+<meta name="theme-color" content="#0b0d12">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Prayer</title>
+<style>
+:root{--bg:#0b0d12;--card:#151922;--card2:#1b2030;--line:#262c3b;--text:#f4f6fb;--muted:#8b93a7;--gold:#f2c46d;--gold2:#e0a33a;--done:#f2c46d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","SF Pro Text",system-ui,sans-serif;
+padding:calc(env(safe-area-inset-top) + 4px) 16px calc(env(safe-area-inset-bottom) + 24px);
+background:radial-gradient(120% 60% at 50% -10%,#2a2414 0%,var(--bg) 60%) fixed}
+textarea,input{-webkit-user-select:text;user-select:text}
+header{display:flex;align-items:center;justify-content:space-between;margin:10px 2px 12px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:2px 0 0}
+.date{color:var(--muted);font-size:14px;margin-top:1px}
+.ring{position:relative;width:64px;height:64px;flex:none}.ring svg{width:64px;height:64px;transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+.ring .num small{font-size:9px;font-weight:600;color:var(--muted);letter-spacing:.06em}
+.tabs{display:grid;grid-template-columns:auto repeat(7,1fr) auto;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:5px;margin-bottom:6px;align-items:center}
+.nav{border:0;background:transparent;color:var(--muted);font-size:18px;padding:0 6px}
+.tab{position:relative;border:0;border-radius:12px;padding:7px 0 9px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700}
+.tab b{display:block;font-size:16px;color:var(--text);margin-top:2px}
+.tab.sel{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2a1d05;box-shadow:0 6px 18px rgba(242,196,109,.3)}
+.tab.sel b{color:#2a1d05}
+.tab.today:not(.sel) b{color:var(--gold)}
+.tab .dot{position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--gold)}
+.tab .dot.part{background:transparent;border:1px solid var(--gold)}
+.range{text-align:center;color:var(--muted);font-size:12px;margin:0 0 14px}
+.stats{display:flex;gap:8px;margin-bottom:16px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px;text-align:center}
+.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--muted);font-weight:600}
+.section{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 4px 7px;display:flex;justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:16px;position:relative}
+.total{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.total .v{font-size:32px;font-weight:800;color:var(--gold)}.total .u{color:var(--muted);font-weight:700}
+.bar{height:6px;border-radius:99px;background:#262c3b;overflow:hidden;margin-bottom:12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.btns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.btn{border:1px solid var(--line);border-radius:12px;padding:11px 8px;font:inherit;font-size:14px;font-weight:700;color:var(--text);background:var(--card2)}
+.btn small{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+.btn:active{transform:scale(.96)}
+.btn.main{grid-column:1/-1;background:linear-gradient(135deg,#3a2b0d,#2a2008);border-color:#6b5222}
+.sess{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sess span{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--muted)}
+.undo{margin-left:auto;background:var(--card2);border:1px solid var(--line);color:var(--muted);font:inherit;font-size:12px;font-weight:600;border-radius:10px;padding:5px 10px}
+.card.complete{border-color:var(--gold);background:linear-gradient(160deg,#2a210c,#17140b)}
+.badge{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;color:var(--gold);font-weight:800;font-size:16px}
+.grp{font-size:12px;color:var(--muted);font-weight:700;margin:12px 0 6px}
+.grp:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-size:13.5px;font-weight:600;border-radius:999px;padding:7px 12px}
+.chip.on{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2a1d05;border-color:transparent}
+textarea,input[type=text]{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit;font-size:15px;padding:10px 12px;margin-top:6px}
+textarea{min-height:64px;resize:vertical}
+.note{color:var(--muted);font-size:12.5px;text-align:center;margin:6px 10px 0;line-height:1.45}
+.sync{display:block;margin:10px auto 0;background:none;border:0;color:#5a627a;font:inherit;font-size:13px;padding:8px}
+.glow{position:fixed;inset:0;pointer-events:none;z-index:9998;background:radial-gradient(circle at 50% 40%,rgba(255,214,120,.55),rgba(255,214,120,0) 60%);animation:glow 2.8s ease forwards}
+@keyframes glow{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.ray{position:fixed;left:50%;top:40%;width:3px;height:60vh;margin-left:-1.5px;transform-origin:50% 0;background:linear-gradient(rgba(255,226,150,.8),rgba(255,226,150,0));pointer-events:none;z-index:9998;animation:ray 2.6s ease forwards}
+@keyframes ray{0%{opacity:0;height:0}25%{opacity:1}100%{opacity:0;height:70vh}}
+.amen{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9999;background:rgba(20,16,8,.92);border:1px solid var(--gold);border-radius:22px;padding:18px 26px;text-align:center;font-family:inherit;animation:amen 3s ease forwards;min-width:250px}
+.amen .ic{font-size:44px}.amen b{display:block;font-size:24px;color:var(--gold)}.amen span{font-size:14px;color:#f3e2bd;font-weight:600}
+@keyframes amen{0%{opacity:0;transform:translate(-50%,-40%) scale(.8)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}25%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
+.rviz{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.donut{width:96px;height:96px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}.donut>div{width:70px;height:70px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}.donut b{font-size:20px;color:var(--gold)}.donut span{font-size:10px;color:var(--muted);font-weight:600}
+.rbars{flex:1}.rbt{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px}.rcols{display:flex;gap:6px;height:80px;align-items:flex-end}.rcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}.rcol i{display:block;width:100%;min-height:2px;border-radius:5px 5px 0 0;background:linear-gradient(var(--gold),var(--gold2))}.rcol b{font-size:10px;color:var(--gold)}.rcol span{font-size:10px;color:var(--muted)}
+.radd{display:flex;gap:8px;align-items:center}.radd input{margin-top:0}.radd .btn{padding:10px 14px}
+.ritem{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.ritem .rtx{flex:1;min-width:0}.ritem b{display:block;font-size:15px}.ritem em{display:block;font-style:normal;color:#f3e2bd;font-size:13.5px;margin-top:2px}.ritem span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.rbtn{border:1px solid #6b5222;background:#2a2008;color:var(--gold);font:inherit;font-size:12px;font-weight:700;border-radius:10px;padding:7px 10px;flex:none}.rbtn.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+.rempty{color:var(--muted);font-size:13px;padding:4px 0 8px}
+.vrow{display:flex;justify-content:flex-end;margin:0 0 4px;min-height:24px}.vid{padding:4px 11px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--muted);font:600 12px system-ui,-apple-system,sans-serif;text-decoration:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.where{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}.where input{margin:4px 0 8px}
+</style></head><body>
+<div class="vrow"><a id="vid" class="vid" target="_blank" rel="noopener" style="display:none"></a></div>
+<header>
+  <div><div class="eyebrow" id="eyebrow"></div><h1 id="title"></h1><div class="date" id="date"></div></div>
+  <div class="ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" stroke="#262c3b" stroke-width="6" fill="none"/>
+  <circle id="arc" cx="32" cy="32" r="27" stroke="#f2c46d" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6" style="transition:stroke-dashoffset .5s"/></svg>
+  <div class="num"><span id="ringnum">0:00</span><small>OF 2H</small></div></div>
+</header>
+<div class="tabs" id="tabs"></div>
+<div class="range" id="range"></div>
+<div class="stats" id="stats"></div>
+<div id="main"></div>
+<p class="note">Goal: 2 hours of prayer a day. Tell Claude about your prayer time and it will log it here for you.</p>
+<button class="sync" id="sync"></button>
+<script>
+const KEY="prayer.v1",GOAL=120,SYNC_KEY="wx.sync.v1";
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],FULL=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const TAGS=[
+ ["During prayer",["Prayed in tongues","Felt God's presence","Peace","Joy","Tears","Gratitude","Worship","Repentance","Silence / listening","Distracted","Felt dry","Sleepy"]],
+ ["Prayed about",["Thanksgiving","Family","Friends","Others in need","Healing","Forgiveness","My future","Work / flying","The book & research","Relationships","Protection"]],
+ ["Received",["Heard God's voice","A message","Supernatural occurrence","A word / impression","Scripture came to mind","A picture / vision","Direction","Conviction","Comfort","Nothing specific"]]
+];
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const parse=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
+let today=new Date();today.setHours(0,0,0,0);let TK=key(today);
+let mon=addDays(today,-((today.getDay()+6)%7)),sel=(today.getDay()+6)%7;
+let S;try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}if(!S||!S.days)S={days:{}};
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(S));syncSoon()};
+const day=k=>{const d=S.days[k]||{sessions:[],tags:[],note:"",scripture:""};d.sessions=d.sessions||[];d.tags=d.tags||[];return d};
+const mins=k=>day(k).sessions.reduce((a,s)=>a+(+s.min||0),0);
+const fmt=m=>Math.floor(m/60)+":"+pad(m%60);
+const fmtH=m=>m>=60?(Math.floor(m/60)+" hr"+(m>=120?"s":"")+(m%60?" "+(m%60)+" min":"")):m+" min";
+function streak(){let d=new Date(today),n=0;if(mins(key(d))<GOAL)d=addDays(d,-1);while(mins(key(d))>=GOAL&&n<3650){n++;d=addDays(d,-1)}return n}
+function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+let vidPick=null;
+function renderVid(){const V=S.videos||[],a=document.getElementById("vid");if(!V.length){a.style.display="none";return}
+  if(vidPick==null||vidPick>=V.length){let seen=[];try{seen=JSON.parse(localStorage.getItem("prayer.vseen")||"[]")}catch(e){}let pool=V.map((_,i)=>i).filter(i=>!seen.includes(i));if(!pool.length){seen=[];pool=V.map((_,i)=>i)}vidPick=pool[Math.floor(Math.random()*pool.length)];seen.push(vidPick);try{localStorage.setItem("prayer.vseen",JSON.stringify(seen))}catch(e){}}
+  a.href=V[vidPick].url;a.textContent="▶ "+(V[vidPick].title||"Watch");a.style.display="inline-block"}
+function render(){
+  renderVid();
+  const d=addDays(mon,sel),k=key(d),future=k>TK,e=day(k),m=mins(k);
+  document.getElementById("eyebrow").textContent=k===TK?"Today":future?"Upcoming":"Past day";
+  document.getElementById("title").textContent=FULL[sel];
+  document.getElementById("date").textContent=d.toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"});
+  document.getElementById("ringnum").textContent=fmt(m);
+  document.getElementById("arc").style.strokeDashoffset=169.6*(1-Math.min(1,m/GOAL));
+  const tabs=document.getElementById("tabs");tabs.innerHTML="";
+  const nb=(t,f)=>{const b=document.createElement("button");b.className="nav";b.textContent=t;b.onclick=f;return b};
+  tabs.appendChild(nb("‹",()=>{mon=addDays(mon,-7);render()}));
+  DAYS.forEach((n,i)=>{const dd=addDays(mon,i),dk=key(dd),mm=mins(dk);const b=document.createElement("button");b.className="tab"+(i===sel?" sel":"")+(dk===TK?" today":"");
+    b.innerHTML=n+"<b>"+dd.getDate()+"</b>"+(mm>=GOAL&&i!==sel?'<span class="dot"></span>':mm>0&&i!==sel?'<span class="dot part"></span>':"");b.onclick=()=>{sel=i;buzz();render()};tabs.appendChild(b)});
+  tabs.appendChild(nb("›",()=>{mon=addDays(mon,7);render()}));
+  const f2=x=>x.toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  document.getElementById("range").textContent=f2(mon)+" – "+f2(addDays(mon,6));
+  let wk=0;for(let i=0;i<7;i++)if(mins(key(addDays(mon,i)))>=GOAL)wk++;
+  let tot=0;Object.keys(S.days).forEach(x=>tot+=mins(x));
+  document.getElementById("stats").innerHTML='<div class="stat"><b>🔥 '+streak()+'</b><span>day streak</span></div><div class="stat"><b>'+wk+'/7</b><span>days this week</span></div><div class="stat"><b>'+Math.round(tot/60)+'</b><span>hours total</span></div>';
+  const main=document.getElementById("main");main.innerHTML="";
+  const h=(t)=>{const x=document.createElement("div");x.className="section";x.innerHTML=t;main.appendChild(x)};
+  h("<span>Prayer time</span><span>"+(future?"":fmtH(m)+" / 2 hrs")+"</span>");
+  const c=document.createElement("div");c.className="card"+(m>=GOAL?" complete":"");
+  c.innerHTML=(m>=GOAL?'<div class="badge">🙏 2 hours complete</div>':'')+'<div class="total"><span class="v">'+fmtH(m)+'</span><span class="u">of 2 hrs</span>'+(e.sessions.length&&!future?'<button class="undo">Undo</button>':'')+'</div><div class="bar"><i style="width:'+Math.min(100,m/GOAL*100)+'%"></i></div><div class="btns"></div>'+(e.sessions.length?'<div class="sess">'+e.sessions.map(s=>'<span>'+(s.label||fmtH(s.min))+(s.place?' · '+s.place:'')+'</span>').join("")+(e.city?'<span>📍 '+e.city+'</span>':'')+'</div>':'');
+  const add=(min,label)=>{const before=mins(k);if(!e.city&&S.lastCity)e.city=S.lastCity;e.sessions.push({min,label,at:Date.now()});S.days[k]=e;buzz();save();render();if(before<GOAL&&before+min>=GOAL&&k===TK){try{localStorage.setItem("prayer.cel",k)}catch(x){}celebrate()}};
+  if(!future){
+    const bt=c.querySelector(".btns");
+    [["8–10 AM · 2 hours","Morning block",120,"8–10 AM",true],["1 hour","Morning",60,"",false],["1 hour","Later in the day",60,"",false],["30 min","",30,"",false]].forEach(([t,sm,min,lab,mainB])=>{
+      const b=document.createElement("button");b.className="btn"+(mainB?" main":"");b.innerHTML=t+(sm?"<small>"+sm+"</small>":"");
+      b.onclick=()=>add(min,lab||(sm&&sm!=="Morning block"?sm+" · "+fmtH(min):fmtH(min)));bt.appendChild(b)});
+    const u=c.querySelector(".undo");if(u)u.onclick=()=>{e.sessions.pop();S.days[k]=e;save();render()};
+  }
+  if(!future){
+    const lw=document.createElement("div");lw.className="where";
+    const cityI=document.createElement("input");cityI.type="text";cityI.placeholder="City";cityI.value=e.city||"";
+    cityI.onchange=()=>{e.city=cityI.value.trim();if(e.city)S.lastCity=e.city;S.days[k]=e;save()};
+    const pls=["Home","Hotel room","Church","Car","Outside","Crew room","Gym"];
+    const pc=document.createElement("div");pc.className="chips";
+    pls.forEach(pl=>{const b=document.createElement("button");b.className="chip"+((e.places||[]).includes(pl)?" on":"");b.textContent=pl;b.onclick=()=>{e.places=e.places||[];if(e.places.includes(pl))e.places=e.places.filter(x=>x!==pl);else e.places.push(pl);if(!e.city&&S.lastCity){e.city=S.lastCity;cityI.value=e.city}S.days[k]=e;buzz();save();b.classList.toggle("on")};pc.appendChild(b)});
+    (e.places||[]).filter(x=>!pls.includes(x)).forEach(pl=>{const b=document.createElement("button");b.className="chip on";b.textContent=pl;b.onclick=()=>{e.places=e.places.filter(x=>x!==pl);save();render()};pc.appendChild(b)});
+    const lab=document.createElement("div");lab.className="grp";lab.textContent="📍 Where you prayed";
+    lw.appendChild(lab);lw.appendChild(cityI);lw.appendChild(pc);c.appendChild(lw);
+  }
+  main.appendChild(c);
+  h("<span>Journal</span><span>tap what happened</span>");
+  const j=document.createElement("div");j.className="card";
+  TAGS.forEach(([g,list])=>{const gg=document.createElement("div");gg.className="grp";gg.textContent=g;j.appendChild(gg);const ch=document.createElement("div");ch.className="chips";
+    list.forEach(t=>{const b=document.createElement("button");b.className="chip"+(e.tags.includes(t)?" on":"");b.textContent=t;b.onclick=()=>{if(e.tags.includes(t))e.tags=e.tags.filter(x=>x!==t);else e.tags.push(t);S.days[k]=e;buzz();save();b.classList.toggle("on")};ch.appendChild(b)});
+    (e.tags.filter(t=>!TAGS.some(([,l])=>l.includes(t)))).length&&g==="Received"&&e.tags.filter(t=>!TAGS.some(([,l])=>l.includes(t))).forEach(t=>{const b=document.createElement("button");b.className="chip on";b.textContent=t;b.onclick=()=>{e.tags=e.tags.filter(x=>x!==t);save();render()};ch.appendChild(b)});
+    j.appendChild(ch)});
+  const gm=document.createElement("div");gm.className="grp";gm.textContent="God's voice / message / supernatural (optional)";j.appendChild(gm);
+  const ms=document.createElement("textarea");ms.placeholder="What you heard, saw or received";ms.value=e.message||"";ms.oninput=()=>{e.message=ms.value;S.days[k]=e;save()};j.appendChild(ms);
+  const g1=document.createElement("div");g1.className="grp";g1.textContent="Bible verses";j.appendChild(g1);
+  const sc=document.createElement("input");sc.type="text";sc.placeholder="e.g. Psalm 46:10; Isaiah 40:31";sc.value=e.scripture||"";sc.oninput=()=>{e.scripture=sc.value;S.days[k]=e;save()};j.appendChild(sc);
+  const openR=reqs().filter(r=>!r.answered);
+  if(openR.length){const gp=document.createElement("div");gp.className="grp";gp.textContent="Prayed for today";j.appendChild(gp);const cp=document.createElement("div");cp.className="chips";e.prayedFor=e.prayedFor||[];
+    openR.forEach(r=>{const b=document.createElement("button");b.className="chip"+(e.prayedFor.includes(r.id)?" on":"");b.textContent=r.text;b.onclick=()=>{if(e.prayedFor.includes(r.id))e.prayedFor=e.prayedFor.filter(x=>x!==r.id);else e.prayedFor.push(r.id);S.days[k]=e;buzz();save();b.classList.toggle("on")};cp.appendChild(b)});j.appendChild(cp)}
+  const g2=document.createElement("div");g2.className="grp";g2.textContent="A line or two (optional)";j.appendChild(g2);
+  const ta=document.createElement("textarea");ta.placeholder="Anything worth remembering";ta.value=e.note||"";ta.oninput=()=>{e.note=ta.value;S.days[k]=e;save()};j.appendChild(ta);
+  main.appendChild(j);
+  renderRequests(main);
+  if(k===TK&&m>=GOAL){let c0="";try{c0=localStorage.getItem("prayer.cel")||""}catch(x){}if(c0!==k){try{localStorage.setItem("prayer.cel",k)}catch(x){}setTimeout(celebrate,400)}}
+  document.getElementById("sync").textContent=syncCfg()?"Synced with Claude · tap to sync now":"Claude sync: set it up in Wx first";
+}
+function reqs(){if(!Array.isArray(S.requests))S.requests=[];return S.requests}
+function addReq(text,date){text=(text||"").trim();if(!text)return null;let r=reqs().find(x=>x.text.toLowerCase()===text.toLowerCase());if(r)return r;r={id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,created:date||TK,answered:false,answer:"",answeredDate:""};reqs().push(r);return r}
+function findReq(o){const t=(o.text||o.request||"").trim().toLowerCase();return reqs().find(r=>r.id===o.id)||reqs().find(r=>r.text.toLowerCase()===t)||reqs().find(r=>t&&r.text.toLowerCase().includes(t))}
+function renderRequests(main){
+  const R=reqs(),open=R.filter(r=>!r.answered),ans=R.filter(r=>r.answered);
+  const h=document.createElement("div");h.className="section";h.innerHTML="<span>Prayer requests</span><span>"+ans.length+" answered · "+open.length+" waiting</span>";main.appendChild(h);
+  const c=document.createElement("div");c.className="card";
+  if(R.length){
+    const pct=Math.round(100*ans.length/R.length);
+    const v=document.createElement("div");v.className="rviz";
+    v.innerHTML='<div class="donut" style="background:conic-gradient(var(--gold) 0 '+pct+'%,#2b3142 '+pct+'% 100%)"><div><b>'+pct+'%</b><span>answered</span></div></div><div class="rbars"></div>';
+    const months={};ans.forEach(r=>{const mk=(r.answeredDate||r.created).slice(0,7);months[mk]=(months[mk]||0)+1});
+    const mk=[];let d0=new Date(today.getFullYear(),today.getMonth()-5,1);for(let i=0;i<6;i++){const x=new Date(d0.getFullYear(),d0.getMonth()+i,1);mk.push(x)}
+    const mx=Math.max(1,...mk.map(x=>months[x.getFullYear()+"-"+pad(x.getMonth()+1)]||0));
+    const rb=v.querySelector(".rbars");rb.innerHTML='<div class="rbt">Answered by month</div><div class="rcols">'+mk.map(x=>{const n=months[x.getFullYear()+"-"+pad(x.getMonth()+1)]||0;return '<div class="rcol"><i style="height:'+(n/mx*100)+'%"></i><b>'+(n||"")+'</b><span>'+x.toLocaleDateString(undefined,{month:"short"})+'</span></div>'}).join("")+'</div>';
+    c.appendChild(v);
+  }
+  const row=document.createElement("div");row.className="radd";const inp=document.createElement("input");inp.type="text";inp.placeholder="New prayer request";const ab=document.createElement("button");ab.className="btn";ab.textContent="Add";ab.onclick=()=>{if(addReq(inp.value)){save();render()}};row.appendChild(inp);row.appendChild(ab);c.appendChild(row);
+  const g1=document.createElement("div");g1.className="grp";g1.textContent="Waiting ("+open.length+")";c.appendChild(g1);
+  if(!open.length)c.appendChild(Object.assign(document.createElement("div"),{className:"rempty",textContent:"No open requests."}));
+  open.forEach(r=>{const it=document.createElement("div");it.className="ritem";const days=Math.max(0,Math.round((today-parse(r.created))/864e5));
+    const pc=Object.values(S.days).filter(d=>(d.prayedFor||[]).includes(r.id)).length;
+    it.innerHTML='<div class="rtx"><b></b><span>Since '+parse(r.created).toLocaleDateString(undefined,{month:"short",day:"numeric"})+' · '+days+' day'+(days===1?"":"s")+(pc?' · prayed '+pc+'×':'')+'</span></div><button class="rbtn">Answered</button>';
+    it.querySelector("b").textContent=r.text;
+    it.querySelector(".rbtn").onclick=()=>{const a=prompt("How was it answered?","");if(a===null)return;r.answered=true;r.answer=a.trim();r.answeredDate=TK;save();render();celebrateAnswer()};
+    c.appendChild(it)});
+  if(ans.length){const g2=document.createElement("div");g2.className="grp";g2.textContent="Answered ("+ans.length+")";c.appendChild(g2);
+    ans.slice().sort((a,b)=>(b.answeredDate||"").localeCompare(a.answeredDate||"")).forEach(r=>{const it=document.createElement("div");it.className="ritem done";const days=Math.max(0,Math.round((parse(r.answeredDate||TK)-parse(r.created))/864e5));
+      it.innerHTML='<div class="rtx"><b></b><em></em><span>Answered '+parse(r.answeredDate||TK).toLocaleDateString(undefined,{month:"short",day:"numeric"})+' · after '+days+' day'+(days===1?"":"s")+'</span></div><button class="rbtn ghost">↺</button>';
+      it.querySelector("b").textContent="✅ "+r.text;it.querySelector("em").textContent=r.answer||"";
+      it.querySelector(".rbtn").onclick=()=>{if(!confirm("Move back to waiting?"))return;r.answered=false;r.answer="";r.answeredDate="";save();render()};
+      c.appendChild(it)})}
+  main.appendChild(c);
+}
+function celebrateAnswer(){const m=document.createElement("div");m.className="amen";m.innerHTML='<div class="ic">✨</div><b>Prayer answered</b><span>Give thanks!</span>';document.body.appendChild(m);setTimeout(()=>m.remove(),3000);const g=document.createElement("div");g.className="glow";document.body.appendChild(g);setTimeout(()=>g.remove(),2900)}
+function celebrate(){
+  const g=document.createElement("div");g.className="glow";document.body.appendChild(g);setTimeout(()=>g.remove(),2900);
+  for(let i=0;i<14;i++){const r=document.createElement("div");r.className="ray";r.style.transform="rotate("+(i*360/14)+"deg)";r.style.animationDelay=(i%3)*0.08+"s";document.body.appendChild(r);setTimeout(()=>r.remove(),2800)}
+  const m=document.createElement("div");m.className="amen";m.innerHTML='<div class="ic">🙏</div><b>2 hours with God</b><span>Well done. Amen.</span>';document.body.appendChild(m);setTimeout(()=>m.remove(),3000);
+  try{navigator.vibrate&&navigator.vibrate([30,80,30])}catch(e){}
+}
+/* ---- Sync with Claude (uses the same private repo + key as Wx) ---- */
+function syncCfg(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||"null")}catch(e){return null}}
+const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=b=>decodeURIComponent(escape(atob(String(b).replace(/\s/g,""))));
+async function gh(path,opt){const c=syncCfg();if(!c)throw 0;const r=await fetch("https://api.github.com/repos/"+c.repo+"/contents/"+path,Object.assign({cache:"no-store",headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json"}},opt||{}));if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return r.json()}
+const ghPut=(p,content,sha,msg)=>gh(p,{method:"PUT",body:JSON.stringify({message:msg,content:b64e(content),sha:sha||undefined})});
+let busy=false,timer=null,last="";
+function apply(o){
+  const k=o.date;if(!/^\d{4}-\d{2}-\d{2}$/.test(k||""))return false;const e=day(k);
+  if(o.city){e.city=o.city;S.lastCity=o.city}
+  if(o.place){e.places=e.places||[];if(!e.places.includes(o.place))e.places.push(o.place)}
+  if(o.op==="log"){const min=+o.minutes;if(!(min>0))return false;e.sessions.push({min,label:o.label||fmtH(min),at:Date.now(),place:o.place||""})}
+  else if(o.op==="where"){}
+  else if(o.op==="video"){if(!/^https:\/\//.test(o.url||""))return false;S.videos=S.videos||[];if(o.remove)S.videos=S.videos.filter(v=>v.url!==o.url);else if(!S.videos.some(v=>v.url===o.url))S.videos.push({url:o.url,title:o.title||""});return true}
+  else if(o.op==="journal"){(o.tags||[]).forEach(t=>{if(!e.tags.includes(t))e.tags.push(t)});if(o.note)e.note=(e.note?e.note+"\n":"")+o.note;if(o.scripture)e.scripture=e.scripture?e.scripture+"; "+o.scripture:o.scripture;if(o.message)e.message=(e.message?e.message+"\n":"")+o.message;(o.prayedFor||[]).forEach(t=>{const r=findReq({text:t})||addReq(t,k);e.prayedFor=e.prayedFor||[];if(r&&!e.prayedFor.includes(r.id))e.prayedFor.push(r.id)})}
+  else if(o.op==="request"){addReq(o.text,k)}
+  else if(o.op==="answer"){const r=findReq(o);if(!r)return false;r.answered=true;r.answer=o.answer||"";r.answeredDate=k;S.days[k]=e;return true}
+  else if(o.op==="clear"){e.sessions=[]}
+  else return false;
+  S.days[k]=e;return true;
+}
+async function syncNow(manual){
+  if(!syncCfg()||busy)return;busy=true;
+  try{
+    const ib=await gh("prayer-inbox.json");let n=0;
+    if(ib){let ops=[];try{ops=JSON.parse(b64d(ib.content))}catch(e){}if(Array.isArray(ops)&&ops.length){const before=mins(TK);ops.forEach(o=>{try{if(apply(o))n++}catch(e){}});localStorage.setItem(KEY,JSON.stringify(S));render();await ghPut("prayer-inbox.json","[]\n",ib.sha,"Prayer applied "+ops.length);if(before<GOAL&&mins(TK)>=GOAL)celebrate()}}
+    await push(true);
+    if(manual)alert(n?"Synced. Claude added "+n+" update"+(n>1?"s":"")+".":"Synced with Claude.");
+  }catch(e){if(manual)alert("Sync didn’t work. Check the Claude sync key in Wx.")}
+  busy=false;
+}
+async function push(force){const body=JSON.stringify(S);if(!force&&body===last)return;const cur=await gh("prayer-data.json");await ghPut("prayer-data.json",JSON.stringify(Object.assign({syncedAt:new Date().toISOString(),goalMinutes:GOAL},S),null,1),cur&&cur.sha,"Prayer backup");last=body}
+function syncSoon(){if(!syncCfg())return;clearTimeout(timer);timer=setTimeout(()=>{if(!busy)push(false).catch(()=>{})},4000)}
+document.getElementById("sync").onclick=()=>syncNow(true);
+function checkDay(){const t=new Date();t.setHours(0,0,0,0);if(key(t)!==TK){today=t;TK=key(t);mon=addDays(today,-((today.getDay()+6)%7));sel=(today.getDay()+6)%7;render()}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkDay();syncNow(false)}});
+setInterval(()=>syncNow(false),60000);
+render();syncNow(false);
+</script>
+</body></html>

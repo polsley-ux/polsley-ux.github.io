@@ -28,3 +28,11 @@ When Ryan tells Claude about a meetup (in the Claude iPhone app), also create an
 - Whenever Ryan talks about Wx, check data.json for contacts without a photo and ask him for one (he wants every contact to have a photo).
 - After a meetup date has passed, ask Ryan how the place was (rating 1–5 and a short review) and save it on that Best place.
 - Ryan's goal: one approach every day. When he tells Claude about an approach, log it as `add` with firstMeet, where, outcome (great|okay|bad), `firstMeet` text = what happened, and `win` = one positive thing about it (ask for it if he does not say). For an existing contact use `log` with type firstMeet plus outcome and win.
+
+## Prayer app (polsley-ux.github.io/prayer)
+Same private repo and key. Files: `prayer-data.json` (backup Claude reads) and `prayer-inbox.json` (ops). Goal 2 hours/day. Every op has `"date":"YYYY-MM-DD"`; optional `"city"` and `"place"` (Home, Hotel room, Church, Car, Outside, Crew room, Gym…).
+- `{"op":"log","date","minutes":60,"label":"Morning · 1 hr","city","place"}`
+- `{"op":"journal","date","tags":[...],"scripture":"Psalm 46:10","message":"what God said / supernatural","note","prayedFor":["request text"]}`. Tags include: Prayed in tongues, Felt God's presence, Peace, Joy, Tears, Gratitude, Worship, Repentance, Silence / listening, Distracted, Felt dry, Sleepy, Heard God's voice, A message, Supernatural occurrence, A word / impression, Scripture came to mind, A picture / vision, Direction, Conviction, Comfort.
+- `{"op":"request","date","text"}` adds a prayer request; `{"op":"answer","date","text","answer"}` marks it answered.
+- `{"op":"video","date","url","title"}` adds a reel or YouTube video to the top Watch button.
+After Ryan prays, ask what happened and log time, place, verses, tongues, messages, requests.
