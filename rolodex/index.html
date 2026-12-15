@@ -224,7 +224,7 @@ input[type=date],input[type=time]{color-scheme:dark;min-height:48px}
 .wxpop-list .row{padding:10px 14px;font-size:16px}
 .wxpop-list .avatar{width:32px;height:32px;font-size:12px}
 .where-line{display:block;width:100%;margin:2px 0 6px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px;background:transparent;color:var(--muted);font:600 13px system-ui,-apple-system,sans-serif;text-align:center;cursor:pointer}
-#todaybar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(20,24,34,.94);color:var(--text);font:600 14px system-ui,-apple-system,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
+#todaybar{white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(20,24,34,.94);color:var(--text);font:600 14px system-ui,-apple-system,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
 #stage{padding-bottom:84px}
 .dirbtn{display:inline-block;margin-top:6px;padding:5px 11px;border-radius:999px;background:var(--accent);color:#fff!important;font:600 12.5px system-ui,-apple-system,sans-serif;text-decoration:none}
 </style>
@@ -521,6 +521,20 @@ function approachesCard(){
   const s=approachStats();
   const card=h("div",{class:"card apcard"});
   card.appendChild(h("div",{class:"section",style:{margin:"0 0 4px"},text:"Approaches"}));
+  {
+    const days=new Set();for(const p of people())for(const u of (p.updates||[]))if(u.type==="firstMeet"&&u.date)days.add(u.date);
+    const t=startOfDay(new Date()),tk=dateKey(t),done=days.has(tk);
+    let d=done?t:addDays(t,-1),streak=0;while(days.has(dateKey(d))&&streak<3650){streak++;d=addDays(d,-1)}
+    const mon=mondayOf(t);let wk=0;for(let i=0;i<7;i++)if(days.has(dateKey(addDays(mon,i))))wk++;
+    const row=h("div",{class:"aprow apgoal"});
+    row.appendChild(h("div",{class:"txt"},[h("div",{class:"name",text:done?"✅ Today's approach done":"⏳ Today's approach"}),h("div",{class:"sub",text:"Goal: 1 a day · "+wk+" of 7 days this week"})]));
+    const st=h("div",{class:"apstat"});
+    st.appendChild(h("b",{text:streak?"🔥"+streak:"0"}));
+    st.appendChild(h("span",{text:streak===1?"day streak":"day streak"}));
+    row.appendChild(st);
+    if(!done)row.appendChild(h("button",{type:"button",class:"pbtn",style:{marginLeft:"10px",padding:"8px 12px"},text:"Log",onClick:()=>{buzz();startQuickAdd()}}));
+    card.appendChild(row);
+  }
   const mk=(label,n,pct)=>{
     const row=h("div",{class:"aprow"});
     row.appendChild(h("div",{class:"txt"},[h("div",{class:"name",text:label}),h("div",{class:"sub",text:n===1?"1 approach":n+" approaches"})]));
@@ -550,7 +564,7 @@ function load(){
       st.homeCountry=(raw.settings.homeCountry&&String(raw.settings.homeCountry).trim())||"Mexico";
     }
     const countries=Array.isArray(raw.countries)?normalizeCountries(raw.countries):countriesFromPeople(raw.people);
-    return {people:normalizePeople(raw.people),countries,settings:st,plans:normalizePlans(raw.plans),events:normalizeEvents(raw.events!=null?raw.events:DEFAULT_EVENTS),confidence:normalizeConfidence(raw.confidence),memories:normalizeMemories(raw.memories),trip:normalizeTrip(raw.trip)};
+    return {people:normalizePeople(raw.people),countries,settings:st,plans:normalizePlans(raw.plans),events:normalizeEvents(raw.events!=null?raw.events:DEFAULT_EVENTS),confidence:normalizeConfidence(raw.confidence),memories:normalizeMemories(raw.memories),trip:normalizeTrip(raw.trip),spots:Array.isArray(raw.spots)?raw.spots:[],spotCats:Array.isArray(raw.spotCats)?raw.spotCats:undefined,where:(raw.where&&typeof raw.where==="object")?raw.where:{},here:raw.here||null};
   }catch(e){return defaultState()}
 }
 let S=load();
