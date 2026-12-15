@@ -79,6 +79,12 @@ button:disabled{opacity:.45}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
 .pop{animation:pop .3s ease}
 .gog{display:flex;flex-direction:column;gap:2px;margin:0 0 14px;padding:12px 16px;border-radius:16px;background:linear-gradient(135deg,#2a1414,#3a1f0f);border:1px solid #5a2a1a;color:#fff;text-decoration:none;font-family:system-ui,-apple-system,sans-serif}.gog b{font-size:16px}.gog span{font-size:13px;color:#f3c9a8}
+.pgoal{display:flex;align-items:center;gap:10px;margin:-4px 0 10px;color:var(--muted);font-size:13px;font-weight:600}.pgbar{flex:1;height:6px;border-radius:99px;background:#232a3c;overflow:hidden}.pgbar i{display:block;height:100%;background:linear-gradient(90deg,#2fd47a,#5b8cff);border-radius:99px}
+.protein.pdone{position:relative;background:#0d1a12;border-color:#2fd47a}.protein.pdone .ptotal,.protein.pdone .pbtns,.protein.pdone .pgoal{opacity:.28;filter:grayscale(.6)}
+.pdonebadge{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:18px;pointer-events:none}.pdonebadge b{font-size:24px;color:#2fd47a}.pdonebadge span{font-size:14px;color:#cfe9d8;font-weight:600}
+.protein.pdone .undo{pointer-events:auto}
+.pcongrats{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:10000;background:rgba(10,14,22,.92);border:1px solid #2fd47a;border-radius:20px;padding:18px 26px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:40px;animation:pcg 2.6s ease forwards;font-family:system-ui,-apple-system,sans-serif}.pcongrats b{font-size:26px;color:#fff}.pcongrats span{font-size:15px;color:#9fe3b8;font-weight:600}
+@keyframes pcg{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
 </style></head><body>
 <a id="gog" class="gog" target="_blank" rel="noopener"></a>
 <header>
@@ -96,6 +102,14 @@ button:disabled{opacity:.45}
 // David Goggins Instagram posts/reels. A different one shows each time the app opens. Add more URLs here.
 const GOGGINS=["https://www.instagram.com/p/C7FrXorPXZy/","https://www.instagram.com/p/B5bX-Y1FfRL/","https://www.instagram.com/p/B3qPdMFl_SS/","https://www.instagram.com/p/B0MbcNZHilU/"];
 (function(){try{const k="gog.last";const last=+(localStorage.getItem(k)||-1);let i=Math.floor(Math.random()*GOGGINS.length);if(GOGGINS.length>1&&i===last)i=(i+1)%GOGGINS.length;localStorage.setItem(k,String(i));const a=document.getElementById("gog");a.href=GOGGINS[i];a.innerHTML="<b>🔥 David Goggins</b><span>Tap for today\u2019s reel · Stay hard</span>";}catch(e){}})();
+const PGOAL=150;
+function celebrate(){
+  const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999";const W=c.width=innerWidth*2,H=c.height=innerHeight*2;document.body.appendChild(c);const x=c.getContext("2d");
+  const cols=["#2fd47a","#5b8cff","#ffd447","#ff6b6b","#ffffff","#c38bff"];const P=[];for(let i=0;i<160;i++){const a=Math.random()*Math.PI*2,v=8+Math.random()*22;P.push({x:W/2,y:H*0.45,vx:Math.cos(a)*v,vy:Math.sin(a)*v-10,s:6+Math.random()*10,c:cols[i%cols.length],r:Math.random()*6})}
+  const msg=document.createElement("div");msg.className="pcongrats";msg.innerHTML="🎉<b>Congrats!</b><span>150 g protein today</span>";document.body.appendChild(msg);
+  let t=0;(function f(){x.clearRect(0,0,W,H);P.forEach(p=>{p.vy+=0.6;p.vx*=0.99;p.x+=p.vx;p.y+=p.vy;p.r+=0.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++t<110)requestAnimationFrame(f);else c.remove()})();
+  if(navigator.vibrate)navigator.vibrate([40,60,40]);setTimeout(()=>msg.remove(),2600);
+}
 const CATS=["back","abs","chest","shoulder","arms","legs"];
 const ICONS={back:"🧗",abs:"🔥",chest:"🏋️",shoulder:"🤾",arms:"💪",legs:"🦵"};
 const DAILY=[["p2p","Push-up workout","🤸"],["abripper","Ab workout","⚡️"]];
@@ -154,8 +168,14 @@ function render(){
     const arr=entry[field],hs=field==="stepsLog"?(entry.health||0):0,tot=hs+arr.reduce((a,b)=>a+b,0);
     pr.innerHTML='<div class="ptotal"><span class="v'+(popId===field?" pop":"")+'" style="display:inline-block">'+fmt(tot)+'</span><span class="u">'+unit+'</span>'+(arr.length&&!future?'<button class="undo">Undo '+fmt(arr[arr.length-1])+'</button>':'')+'</div>'+(field==="stepsLog"&&entry.healthAt?'<div class="hsync">❤️ '+n(entry.health)+' from Apple Health · synced '+new Date(entry.healthAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</div>':'')+'<div class="pbtns"></div>';
     amounts.forEach(g=>{const b=document.createElement("button");b.className="pbtn";b.disabled=future;b.innerHTML="+"+fmt(g)+(unit==="g"?"<small>g</small>":"");
-      b.onclick=()=>{arr.push(g);buzz();popId=field;S.log[k]=entry;save();render()};pr.querySelector(".pbtns").appendChild(b)});
+      b.onclick=()=>{const before=hs+arr.reduce((a,c)=>a+c,0);arr.push(g);buzz();popId=field;S.log[k]=entry;save();render();if(field==="protein"&&before<PGOAL&&before+g>=PGOAL)celebrate()};pr.querySelector(".pbtns").appendChild(b)});
     const u=pr.querySelector(".undo");if(u)u.onclick=()=>{arr.pop();S.log[k]=entry;save();render()};
+    if(field==="protein"){
+      const met=tot>=PGOAL;
+      const bar=document.createElement("div");bar.className="pgoal";bar.innerHTML='<div class="pgbar"><i style="width:'+Math.min(100,Math.round(tot/PGOAL*100))+'%"></i></div><span>'+(met?"Goal hit":fmt(tot)+" / "+PGOAL+" g goal")+'</span>';
+      pr.insertBefore(bar,pr.querySelector(".pbtns"));
+      if(met){pr.classList.add("pdone");const d=document.createElement("div");d.className="pdonebadge";d.innerHTML='<b>✅ Protein complete</b><span>'+fmt(tot)+' g · goal '+PGOAL+' g crushed 💪</span>';pr.appendChild(d)}
+    }
     main.appendChild(pr);
   };
   const n=x=>x.toLocaleString("en-US");
