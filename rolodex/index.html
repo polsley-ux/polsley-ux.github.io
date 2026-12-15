@@ -559,7 +559,21 @@ function askOutCard(){
 function approachesCard(){
   const s=approachStats();
   const card=h("div",{class:"card apcard"});
-  card.appendChild(h("div",{class:"section",style:{margin:"0 0 4px"},text:"Approaches"}));
+  {
+    const hd=h("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",margin:"0 0 4px"}});
+    hd.appendChild(h("div",{class:"section",style:{margin:"0"},text:"Approaches"}));
+    const M=Array.isArray(S.motivation)?S.motivation:[];
+    if(M.length){
+      const a=h("a",{href:"#",text:"▶ Motivation"});
+      a.style.cssText="font:600 12px system-ui,-apple-system,sans-serif;color:#8b93a7;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:3px 10px;text-decoration:none;white-space:nowrap";
+      a.addEventListener("click",ev=>{ev.preventDefault();buzz();let seen=[];try{seen=JSON.parse(localStorage.getItem("wx.motseen")||"[]")}catch(e){}
+        let pool=M.filter(m=>!seen.includes(m.url));if(!pool.length){seen=[];pool=M.slice()}
+        const m=pool[Math.floor(Math.random()*pool.length)];seen.push(m.url);try{localStorage.setItem("wx.motseen",JSON.stringify(seen))}catch(e){}
+        window.open(m.url,"_blank","noopener")});
+      hd.appendChild(a);
+    }
+    card.appendChild(hd);
+  }
   {
     const days=new Set();for(const p of people())for(const u of (p.updates||[]))if(u.type==="firstMeet"&&u.date)days.add(u.date);
     const t=startOfDay(new Date()),tk=dateKey(t),done=days.has(tk);
@@ -583,14 +597,6 @@ function approachesCard(){
     row.appendChild(st);
     return row;
   };
-  {
-    const M=Array.isArray(S.motivation)?S.motivation:[];
-    if(M.length){
-      const w=h("div",{class:"apmot"});
-      M.forEach(m=>{const a=h("a",{class:"dirbtn",href:m.url,target:"_blank",rel:"noopener",text:"▶ "+m.title});a.style.margin="4px 6px 0 0";w.appendChild(a)});
-      card.appendChild(w);
-    }
-  }
   card.appendChild(mk("This week",s.week,s.weekPct));
   card.appendChild(mk("This month",s.month,s.monthPct));
   {
