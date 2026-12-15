@@ -6,76 +6,64 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Workouts">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>Workouts</title>
-<style>
-:root{--bg:#0b0d12;--card:#151922;--card2:#1b2030;--line:#262c3b;--text:#f4f6fb;--muted:#8b93a7;--accent:#5b8cff;--accent2:#8f6bff;--done:#2fd47a}
+<style>:root{--bg:#000;--card:#141518;--card2:#1c1e22;--line:#1f2125;--line2:#2a2d33;--text:#f2f3f5;--muted:#8b8f98;--blue:#2d7ff9;--blue2:#13233f;--blue3:#5c9dff;--green:#2fd47a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{background:var(--bg)}
-body{margin:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","SF Pro Text",system-ui,sans-serif;
-padding:calc(env(safe-area-inset-top) + 4px) 16px calc(env(safe-area-inset-bottom) + 16px);
-background:radial-gradient(120% 60% at 50% -10%,#1c2340 0%,var(--bg) 60%) fixed}
-header{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 12px}
-.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:2px 0 0}
-.date{color:var(--muted);font-size:14px;margin-top:1px}
-.titlerow{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
-.sbtns{display:flex;flex-direction:column;gap:4px}
-.hsteps{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
-.snum{font-size:22px;font-weight:800;letter-spacing:-.01em}
-.sbtn{border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-size:11px;font-weight:700;border-radius:8px;padding:3px 7px}
-.sbtn:active{transform:scale(.92);background:var(--line)}
-.ring{position:relative;width:56px;height:56px;flex:none}.ring svg{width:56px;height:56px}
-.ring svg{transform:rotate(-90deg)}
-.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:17px}
-.ring .num small{font-size:9px;font-weight:600;color:var(--muted);letter-spacing:.06em}
-.tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:5px;margin-bottom:14px}
-.tab{position:relative;border:0;border-radius:12px;padding:7px 0 9px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;transition:all .2s}
-.tab b{display:block;font-size:16px;color:var(--text);margin-top:2px;font-weight:700}
-.tab.sel{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 18px rgba(91,140,255,.35)}
-.tab.sel b{color:#fff}
-.tab.future{opacity:.45}
-.tab .dot{position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--done)}
-.tab.today:not(.sel) b{color:var(--accent)}
-.section{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 4px 7px;display:flex;justify-content:space-between;font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
-.tile{position:relative;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);font:inherit;
-padding:11px 11px;min-height:76px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s,background .25s,border-color .25s}
-.tile:active{transform:scale(.96)}
-.tile .ico{font-size:22px;line-height:1}
-.tile .name{font-size:15px;font-weight:700;text-transform:capitalize}
-.tile .chk{position:absolute;top:9px;right:9px;width:22px;height:22px;border-radius:50%;border:2px solid #39415a;display:flex;align-items:center;justify-content:center;transition:all .25s}
-.tile.done{background:linear-gradient(160deg,#143a28,#10241b);border-color:#1f6b45}
-.tile.done .chk{background:var(--done);border-color:var(--done)}
-.tile.done .chk::after,.row.done .chk::after{content:"";width:7px;height:13px;border:solid #0b2a1a;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px}
-.row{width:100%;display:flex;align-items:center;gap:14px;border:0;background:transparent;color:var(--text);font:inherit;font-size:16px;font-weight:600;padding:10px 14px;text-align:left}
-.row+.row{border-top:1px solid var(--line)}
-.row:active{background:var(--card2)}
-.row .ico{width:32px;height:32px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
-.row .txt{flex:1}
-.row .chk{width:26px;height:26px;border-radius:50%;border:2px solid #39415a;display:flex;align-items:center;justify-content:center;transition:all .25s;flex:none}
-.row.done .chk{background:var(--done);border-color:var(--done)}
-.row.done .txt{color:var(--muted)}
-.row.off{opacity:.5}
-.vlink{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
-button:disabled{opacity:.45}
-.banner{border-radius:18px;padding:12px;text-align:center;background:linear-gradient(135deg,rgba(47,212,122,.18),rgba(91,140,255,.18));border:1px solid #2a4f48;margin-bottom:12px}
-.banner .big{font-size:24px}.banner p{margin:8px 0 0;color:#cfe;font-weight:600}
-.note{color:var(--muted);font-size:12px;text-align:center;margin:10px 10px 0;line-height:1.45}
-.reset{display:block;margin:8px auto 0;background:none;border:0;color:#5a627a;font:inherit;font-size:13px;padding:10px}
-.protein{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:12px}
-.ptotal{display:flex;align-items:baseline;gap:6px;margin-bottom:10px}
-.ptotal .v{font-size:32px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,#2fd47a,#5b8cff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.ptotal .u{font-size:18px;font-weight:700;color:var(--muted)}
-.ptotal .undo{margin-left:auto;background:var(--card2);border:1px solid var(--line);color:var(--muted);font:inherit;font-size:12px;font-weight:600;border-radius:10px;padding:5px 10px}
-.hsync{color:var(--muted);font-size:13px;font-weight:600;margin:-6px 0 14px}
-.pbtns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
-.pbtn{border:1px solid var(--line);border-radius:12px;padding:9px 0;font:inherit;font-size:15px;font-weight:700;color:var(--text);background:var(--card2);transition:transform .12s,background .12s}
-.pbtn small{font-size:13px;font-weight:600;opacity:.85}
-.pbtn:active{transform:scale(.95);background:var(--line)}
+body{margin:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 100px)}
+header{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 14px}
+.date{color:var(--muted);font-size:13px;font-weight:600}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:1px 0 0}
+.gog{display:inline-block;padding:5px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line2);color:var(--muted);font:600 12px system-ui,-apple-system,sans-serif;text-decoration:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.lbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 4px 8px;display:flex;justify-content:space-between}
+.days{display:flex;justify-content:space-between;padding:6px!important}
+.d{flex:1;border:0;background:none;font:inherit;text-align:center;padding:7px 0;border-radius:12px;font-size:11px;font-weight:600;color:var(--muted);transition:background .2s}
+.d b{display:block;font-size:16px;color:var(--text);margin-top:2px}
+.d.sel{background:var(--blue);color:#dbe8ff}.d.sel b{color:#fff}
+.d.today:not(.sel) b{color:var(--blue3)}
+.d.future{opacity:.5}
+.d i{display:block;width:5px;height:5px;border-radius:50%;margin:4px auto 0;background:transparent}.d i.on{background:var(--blue)}.d.sel i.on{background:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;border:0;font:inherit;color:inherit;text-align:left}
+.st span{font-size:12px;color:var(--muted);font-weight:600}.st b{display:block;font-size:21px;font-weight:800;margin:2px 0 8px;letter-spacing:-.01em;white-space:nowrap}.st b small{font-size:12px;color:#6b7280;font-weight:700}
+.st.ok b{color:var(--green)}
+.pb{height:6px;border-radius:99px;background:#23262c;overflow:hidden}.pb i{display:block;height:100%;border-radius:99px;background:var(--blue);transition:width .4s}
+.pb.ok i{background:var(--green)}
+.ex{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left}
+.ex:first-child{border-top:0;padding-top:2px}.ex:last-child{padding-bottom:2px}
+.th{width:44px;height:44px;border-radius:12px;background:#16213a;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.ex .t{flex:1;min-width:0}.ex .t b{display:block;font-size:15.5px;font-weight:700;text-transform:capitalize}.ex .t span{font-size:12.5px;color:var(--muted)}
+.ex.done .t span{color:var(--blue3)}
+.ck{width:28px;height:28px;border-radius:8px;border:2px solid #3a3d44;flex:none;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.ex.done .ck{background:var(--blue);border-color:var(--blue)}
+.ex.done .ck::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ex.off{opacity:.5}
+.vlink{color:var(--blue3);text-decoration:none}
+.banner{border-radius:16px;padding:12px;text-align:center;background:linear-gradient(135deg,rgba(45,127,249,.22),rgba(47,212,122,.16));border:1px solid #1f3f77;margin-bottom:12px;font-weight:700}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.05}.big small{font-size:18px;color:#6b7280;font-weight:700;margin-left:4px;letter-spacing:0}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.btn{border:0;background:var(--blue2);color:var(--blue3);border-radius:12px;text-align:center;padding:13px 0;font:inherit;font-weight:700;font-size:15.5px;transition:transform .12s}
+.btn:active{transform:scale(.95)}.btn.gr{background:#1c1e22;color:var(--muted)}
+button:disabled{opacity:.4}
+.undo{border:0;background:#1c1e22;color:var(--muted);font:inherit;font-size:12px;font-weight:600;border-radius:9px;padding:5px 10px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:100px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}.bar i{display:block;width:100%;border-radius:6px;min-height:4px}.bar span{font-size:11px;color:#6b7280;font-weight:600}.bar em{font-style:normal;font-size:10px;color:var(--muted);font-weight:700}
+.hsync{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:8px}
+.okbadge{display:inline-flex;align-items:center;gap:6px;background:#0d1a12;border:1px solid var(--green);color:var(--green);border-radius:10px;padding:6px 10px;font-weight:700;font-size:13px;margin-top:10px}
+.hm{display:grid;grid-template-columns:62px 1fr;align-items:center;row-gap:6px}.hm span{font-size:12px;font-weight:600;color:var(--muted)}
+.hm div{display:grid;grid-template-columns:repeat(28,1fr);gap:2px}.hm i{height:13px;border-radius:3px;background:#1c1e22}.hm i.on{background:var(--blue)}
+.note{color:#5d626b;font-size:12px;text-align:center;margin:10px 10px 0;line-height:1.45}
+.reset{display:block;margin:6px auto 0;background:none;border:0;color:#4a4e56;font:inherit;font-size:13px;padding:10px}
+.tb{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:space-around;padding:9px 0 calc(env(safe-area-inset-bottom) + 6px);background:rgba(11,12,14,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+.tb button{border:0;background:none;color:#6b7280;font:inherit;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;width:90px;transition:color .2s}
+.tb button i{font-style:normal;font-size:21px;filter:grayscale(1);opacity:.6;transition:all .2s}
+.tb button.on{color:var(--blue3)}.tb button.on i{filter:none;opacity:1}
+#main.enter{animation:enter .25s ease}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
 .pop{animation:pop .3s ease}
 .gogrow{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:0 0 6px}.gog{display:inline-block;padding:4px 11px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--muted);font:600 12px system-ui,-apple-system,sans-serif;text-decoration:none}
@@ -98,22 +86,16 @@ button:disabled{opacity:.45}
 .stepmsg .ic{font-size:44px}.stepmsg b{font-size:26px;color:#7fdcff;white-space:nowrap}.stepmsg span:last-child{font-size:15px;color:#cdefff;font-weight:600}
 .tdone{display:block;margin-top:2px;font:700 11px system-ui,-apple-system,sans-serif;color:#2fd47a;letter-spacing:.02em}
 </style></head><body>
-<div class="gogrow"><a id="gog" class="gog" target="_blank" rel="noopener"></a></div>
-<header>
-  <div><div class="eyebrow" id="eyebrow"></div><div class="titlerow"><h1 id="title"></h1><div class="hsteps" id="hsteps"></div></div><div class="date" id="date"></div></div>
-  <div class="ring"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" stroke="#232a3c" stroke-width="6" fill="none"/>
-  <circle id="arc" cx="32" cy="32" r="27" stroke="url(#g)" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6" style="transition:stroke-dashoffset .5s"/>
-  <defs><linearGradient id="g"><stop offset="0" stop-color="#2fd47a"/><stop offset="1" stop-color="#5b8cff"/></linearGradient></defs></svg>
-  <div class="num"><span id="ringnum">0/6</span><small>ROTATION</small></div></div>
-</header>
-<div class="tabs" id="tabs"></div>
+<header><div><div class="date" id="date"></div><h1 id="title"></h1></div><a id="gog" class="gog" target="_blank" rel="noopener"></a></header>
+<div class="card days" id="tabs"></div>
 <div id="main"></div>
 <p class="note" id="note"></p>
 <button class="reset" id="reset">Reset all data</button>
+<nav class="tb" id="tb"><button data-v="today"><i>🏠</i>Today</button><button data-v="progress"><i>📈</i>Progress</button><button data-v="protein"><i>🍳</i>Protein</button></nav>
 <script>
 // David Goggins Instagram posts/reels. A different one shows each time the app opens. Add more URLs here.
 const GOGGINS=["https://www.instagram.com/reel/DQ4j-WkEQKj/", "https://www.instagram.com/reel/DQkYI-hExY0/", "https://www.instagram.com/reel/DQFIS5fiYU-/", "https://www.instagram.com/reel/DQZ1keGkcBX/", "https://www.instagram.com/reel/DP6-w81Eowa/", "https://www.instagram.com/reel/DOPJ99Ggc9I/", "https://www.instagram.com/reel/DMx8eVpJm9k/", "https://www.instagram.com/reel/DMnn8MrRGci/", "https://www.instagram.com/reel/CzueXR2vN_T/", "https://www.instagram.com/reel/C-a89v_Srcy/", "https://www.instagram.com/reel/C0HsMi1vIbr/", "https://www.instagram.com/reel/C0aSBXsPW2O/", "https://www.instagram.com/reel/C1VeELjvARy/", "https://www.instagram.com/reel/C1nJtKvSYPS/", "https://www.instagram.com/reel/C28Rg24PMqO/", "https://www.instagram.com/reel/Ch71oBgMRW1/", "https://www.instagram.com/reel/ChIHTnGF9tL/", "https://www.instagram.com/reel/CjeATAep8Ge/", "https://www.instagram.com/reel/Cjy7aa_p_Qp/", "https://www.instagram.com/reel/Ck19mFDrIaj/", "https://www.instagram.com/reel/CkpAfR4Jehz/", "https://www.instagram.com/reel/ClFalCDL7_O/", "https://www.instagram.com/reel/CndNf2TqFit/", "https://www.instagram.com/reel/Co3YXiZpAob/", "https://www.instagram.com/reel/Covry8HvPr3/", "https://www.instagram.com/reel/CpBsAtDPdbr/", "https://www.instagram.com/reel/CpJbjnBJYyQ/", "https://www.instagram.com/reel/Cr9Swppvc7D/", "https://www.instagram.com/reel/CrrguHhNl7U/", "https://www.instagram.com/reel/CuS1VN5OifF/", "https://www.instagram.com/reel/Cw-8iMEvO30/", "https://www.instagram.com/reel/Cx87CyYyqLC/", "https://www.instagram.com/reel/CxoQeMDSALr/", "https://www.instagram.com/reel/CiGCmgKgvn9/", "https://www.instagram.com/reel/Cl7jXWMsENs/"];
-(function(){try{const k="gog.seen";let seen=[];try{seen=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}seen=seen.filter(j=>j<GOGGINS.length);let pool=GOGGINS.map((_,j)=>j).filter(j=>!seen.includes(j));if(!pool.length){seen=[];pool=GOGGINS.map((_,j)=>j)}const i=pool[Math.floor(Math.random()*pool.length)];seen.push(i);localStorage.setItem(k,JSON.stringify(seen));const a=document.getElementById("gog");a.href=GOGGINS[i];a.textContent="🔥 Goggins reel";}catch(e){}})();
+(function(){try{const k="gog.seen";let seen=[];try{seen=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}seen=seen.filter(j=>j<GOGGINS.length);let pool=GOGGINS.map((_,j)=>j).filter(j=>!seen.includes(j));if(!pool.length){seen=[];pool=GOGGINS.map((_,j)=>j)}const i=pool[Math.floor(Math.random()*pool.length)];seen.push(i);localStorage.setItem(k,JSON.stringify(seen));const a=document.getElementById("gog");a.href=GOGGINS[i];a.textContent="🔥 Goggins";}catch(e){}})();
 const PGOAL=150,SGOAL=8000;
 function stepsCelebrate(tot){
   for(let i=0;i<26;i++){const e=document.createElement("div");e.className="stepem";e.textContent=i%2?"👟":"👣";e.style.left=(Math.random()*100)+"vw";e.style.animationDelay=(Math.random()*0.7)+"s";e.style.fontSize=(22+Math.random()*22)+"px";document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
@@ -161,68 +143,102 @@ function availableFor(target){
 }
 const getEntry=k=>{const e=S.log[k]||{checked:[],daily:{}};e.checked=e.checked||[];e.daily=e.daily||{};delete e.steps;delete e.daily.steps;return e};
 const anyDone=k=>{const e=S.log[k];return e&&((e.checked||[]).length||(e.protein||[]).length||(e.stepsLog||[]).length||e.health||Object.values(e.daily||{}).some(Boolean))};
+let view="today";try{view=localStorage.getItem("wo.view")||"today"}catch(e){}let lastView=null;
+const el=(t,c,html)=>{const x=document.createElement(t);if(c)x.className=c;if(html!=null)x.innerHTML=html;return x};
+const n=x=>x.toLocaleString("en-US");
+const sum=a=>(a||[]).reduce((x,y)=>x+y,0);
+const proteinOf=k=>sum((S.log[k]||{}).protein);
+const stepsOf=k=>{const e=S.log[k]||{};return (e.health||0)+sum(e.stepsLog)};
+const musclesOf=k=>((S.log[k]||{}).checked||[]).length;
+function lastDone(c,before){for(let i=1;i<400;i++){const d=addDays(before,-i),dk=key(d);if(((S.log[dk]||{}).checked||[]).includes(c))return i}return null}
 function render(){
   const day=addDays(mon,sel),k=key(day),future=k>TK,entry=getEntry(k),avail=availableFor(day);
-  document.getElementById("eyebrow").textContent=k===TK?"Today":future?"Upcoming":"Past";
-  document.getElementById("title").textContent=FULL[sel];
-  document.getElementById("date").textContent=day.toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"});
-  // rotation progress = categories used in current cycle up to end of this day
-  const used=CATS.length-avail.length+entry.checked.filter(c=>avail.includes(c)).length;
-  document.getElementById("ringnum").textContent=used+"/"+CATS.length;
-  document.getElementById("arc").style.strokeDashoffset=169.6*(1-used/CATS.length);
+  document.getElementById("date").textContent=(k===TK?"Today · ":future?"Upcoming · ":"")+day.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+  document.getElementById("title").textContent=view==="today"?(k===TK?"Today":FULL[sel]):view==="protein"?"Protein & Steps":"Progress";
   const tabs=document.getElementById("tabs");tabs.innerHTML="";
-  DAYS.forEach((n,i)=>{const dd=addDays(mon,i),dk=key(dd),b=document.createElement("button");
-    b.className="tab"+(i===sel?" sel":"")+(dk===TK?" today":"")+(dk>TK?" future":"");
-    b.innerHTML=n+"<b>"+dd.getDate()+"</b>"+(anyDone(dk)&&i!==sel?'<span class="dot"></span>':"");
+  DAYS.forEach((nm,i)=>{const dd=addDays(mon,i),dk=key(dd),b=el("button","d"+(i===sel?" sel":"")+(dk===TK?" today":"")+(dk>TK?" future":""),nm+"<b>"+dd.getDate()+"</b><i class=\""+(anyDone(dk)?"on":"")+"\"></i>");
     b.onclick=()=>{sel=i;if(!checkDay())render()};tabs.appendChild(b)});
+  tabs.style.display=view==="progress"?"none":"";
+  document.querySelectorAll("#tb button").forEach(b=>{b.classList.toggle("on",b.dataset.v===view);b.onclick=()=>{if(view===b.dataset.v)return;view=b.dataset.v;try{localStorage.setItem("wo.view",view)}catch(e){}buzz();render();window.scrollTo({top:0,behavior:"smooth"})}});
   const main=document.getElementById("main");main.innerHTML="";
-  const left=avail.filter(c=>!entry.checked.includes(c));
-  const h=document.createElement("div");h.className="section";h.innerHTML="<span>Muscle groups</span><span>"+left.length+" left</span>";main.appendChild(h);
-  if(!future&&avail.length&&!left.length){const bn=document.createElement("div");bn.className="banner";bn.innerHTML='<div class="big">🏆</div><p>Rotation complete! Everything resets tomorrow.</p>';main.appendChild(bn)}
-  const grid=document.createElement("div");grid.className="grid";
-  avail.forEach(c=>{const done=entry.checked.includes(c),b=document.createElement("button");
-    b.className="tile"+(done?" done":"")+(popId===c?" pop":"");b.disabled=future;
-    b.innerHTML='<span class="chk"></span><span class="ico">'+ICONS[c]+'</span><span class="name">'+c+'</span>'+(done?'<span class="tdone">Complete</span>':'');
-    b.onclick=()=>{if(done){if(!confirm("Undo "+c+" for "+FULL[sel]+"?"))return;entry.checked=entry.checked.filter(x=>x!==c)}else{entry.checked.push(c);buzz()}
-      popId=c;S.log[k]=entry;save();render();if(!done)gymCelebrate(c)};grid.appendChild(b)});
-  main.appendChild(grid);
-  const counter=(field,title,unit,amounts,fmt)=>{
-    const hh=document.createElement("div");hh.className="section";hh.innerHTML="<span>"+title+"</span><span>today</span>";main.appendChild(hh);
-    const pr=document.createElement("div");pr.className="protein";entry[field]=entry[field]||[];
-    const arr=entry[field],hs=field==="stepsLog"?(entry.health||0):0,tot=hs+arr.reduce((a,b)=>a+b,0);
-    pr.innerHTML='<div class="ptotal"><span class="v'+(popId===field?" pop":"")+'" style="display:inline-block">'+fmt(tot)+'</span><span class="u">'+unit+'</span>'+(arr.length&&!future?'<button class="undo">Undo '+fmt(arr[arr.length-1])+'</button>':'')+'</div>'+(field==="stepsLog"&&entry.healthAt?'<div class="hsync">❤️ '+n(entry.health)+' from Apple Health · synced '+new Date(entry.healthAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</div>':'')+'<div class="pbtns"></div>';
-    amounts.forEach(g=>{const b=document.createElement("button");b.className="pbtn";b.disabled=future;b.innerHTML="+"+fmt(g)+(unit==="g"?"<small>g</small>":"");
-      b.onclick=()=>{const before=hs+arr.reduce((a,c)=>a+c,0);arr.push(g);buzz();popId=field;S.log[k]=entry;save();render();if(field==="protein"&&before<PGOAL&&before+g>=PGOAL&&k===TK){try{localStorage.setItem("pgoal.cel",k)}catch(e){}celebrate()}};pr.querySelector(".pbtns").appendChild(b)});
-    const u=pr.querySelector(".undo");if(u)u.onclick=()=>{arr.pop();S.log[k]=entry;save();render()};
-    if(field==="protein"){
-      const met=tot>=PGOAL;
-      const bar=document.createElement("div");bar.className="pgoal";bar.innerHTML='<div class="pgbar"><i style="width:'+Math.min(100,Math.round(tot/PGOAL*100))+'%"></i></div><span>'+(met?"Goal hit":fmt(tot)+" / "+PGOAL+" g goal")+'</span>';
-      pr.insertBefore(bar,pr.querySelector(".pbtns"));
-      if(met&&k===TK){let c0="";try{c0=localStorage.getItem("pgoal.cel")||""}catch(e){}if(c0!==k){try{localStorage.setItem("pgoal.cel",k)}catch(e){}setTimeout(celebrate,400)}}
-      if(met){pr.classList.add("pdone");const d=document.createElement("div");d.className="pdonebadge";d.innerHTML='<b>✅ Protein complete</b><span>'+fmt(tot)+' g · goal '+PGOAL+' g crushed 💪</span>';pr.appendChild(d)}
-    }
-    main.appendChild(pr);
-  };
-  const n=x=>x.toLocaleString("en-US");
-  const h2=document.createElement("div");h2.className="section";h2.innerHTML="<span>Every day</span>";main.appendChild(h2);
-  const list=document.createElement("div");list.className="list";
-  const prevD=(S.log[key(addDays(day,-1))]||{}).daily||{};
-  const shown=DAILY.filter(([id])=>entry.daily[id]||!prevD[id]);
-  if(!shown.length){const r=document.createElement("div");r.className="row";r.innerHTML='<span class="ico">😌</span><span class="txt" style="color:var(--muted)">Rest day. Both are back tomorrow.</span>';list.appendChild(r)}
-  shown.forEach(([id,label,ic])=>{const done=!!entry.daily[id],b=document.createElement("div");b.setAttribute("role","button");
-    b.className="row"+(done?" done":"")+(popId===id?" pop":"")+(future?" off":"");
-    b.innerHTML='<span class="ico">'+ic+'</span><span class="txt">'+(VIDEOS[id]?'<a class="vlink" href="'+VIDEOS[id]+'" target="_blank" rel="noopener">'+label+' ▶︎</a>':label)+'</span><span class="chk"></span>';
-    const vl=b.querySelector(".vlink");if(vl)vl.onclick=ev=>ev.stopPropagation();
-    b.onclick=()=>{if(future)return;entry.daily[id]=!done;if(!done)buzz();popId=id;S.log[k]=entry;save();render()};list.appendChild(b)});
-  main.appendChild(list);
-  counter("protein","Protein","g",[20,40,80],n);
-  {const sl=entry.stepsLog=entry.stepsLog||[];const tot=(entry.health||0)+sl.reduce((a,b)=>a+b,0);const hs=document.getElementById("hsteps");
-   const locked=tot>=SGOAL&&!entry.stepsUnlocked;
-   hs.innerHTML='<span class="snum" style="color:'+(tot>=SGOAL?'#2fd47a':'#ff5a5f')+'">'+n(tot)+'</span><span>steps</span>'+(future?'':locked?'<button class="slock" title="Tap to edit">✅<br>Complete</button>':'<span class="sbtns"><button class="sbtn" data-d="1000">+1000</button><button class="sbtn" data-d="-1000">-1000</button></span>');
-   const lk=hs.querySelector(".slock");if(lk)lk.onclick=()=>{entry.stepsUnlocked=true;S.log[k]=entry;save();render()};
-   hs.querySelectorAll(".sbtn").forEach(sb=>sb.onclick=()=>{const d=+sb.dataset.d;if(tot+d<0)return;sl.push(d);buzz();if(tot<SGOAL&&tot+d>=SGOAL)entry.stepsUnlocked=false;S.log[k]=entry;save();render();if(k===TK&&tot<SGOAL&&tot+d>=SGOAL){try{localStorage.setItem("sgoal.cel",k)}catch(e){}stepsCelebrate(tot+d)}});
-   if(k===TK&&tot>=SGOAL){let c0="";try{c0=localStorage.getItem("sgoal.cel")||""}catch(e){}if(c0!==k){try{localStorage.setItem("sgoal.cel",k)}catch(e){}setTimeout(()=>stepsCelebrate(tot),500)}}}
-  document.getElementById("note").textContent=future?"Upcoming days preview what's left in your rotation.":"Checked muscle groups drop off the next day until all six are done.";
+  if(lastView!==view){main.classList.remove("enter");void main.offsetWidth;main.classList.add("enter");lastView=view}
+  entry.protein=entry.protein||[];entry.stepsLog=entry.stepsLog||[];
+  const ptot=sum(entry.protein),stot=(entry.health||0)+sum(entry.stepsLog);
+  const used=CATS.length-avail.length+entry.checked.filter(c=>avail.includes(c)).length;
+  const addProtein=g=>{const before=sum(entry.protein);entry.protein.push(g);buzz();S.log[k]=entry;save();render();if(before<PGOAL&&before+g>=PGOAL&&k===TK){try{localStorage.setItem("pgoal.cel",k)}catch(e){}celebrate()}};
+  const addSteps=d=>{if(stot+d<0)return;entry.stepsLog.push(d);buzz();if(stot<SGOAL&&stot+d>=SGOAL)entry.stepsUnlocked=false;S.log[k]=entry;save();render();if(k===TK&&stot<SGOAL&&stot+d>=SGOAL){try{localStorage.setItem("sgoal.cel",k)}catch(e){}stepsCelebrate(stot+d)}};
+  if(view==="today"){
+    const st=el("div","stats");
+    const stat=(label,val,pct,ok,go)=>{const b=el("button","st"+(ok?" ok":""),"<span>"+label+"</span><b>"+val+"</b><div class=\"pb"+(ok?" ok":"")+"\"><i style=\"width:"+Math.min(100,Math.round(pct*100))+"%\"></i></div>");if(go)b.onclick=go;return b};
+    st.appendChild(stat("Protein",ptot+"<small>/"+PGOAL+"g</small>",ptot/PGOAL,ptot>=PGOAL,()=>{view="protein";render()}));
+    st.appendChild(stat("Steps",n(stot),stot/SGOAL,stot>=SGOAL,()=>{view="protein";render()}));
+    st.appendChild(stat("Rotation",used+"<small>/"+CATS.length+"</small>",used/CATS.length,used>=CATS.length));
+    main.appendChild(st);
+    const left=avail.filter(c=>!entry.checked.includes(c));
+    main.appendChild(el("div","lbl","<span>Muscle groups</span><span>"+left.length+" left</span>"));
+    if(!future&&avail.length&&!left.length)main.appendChild(el("div","banner","🏆 Rotation complete! Everything resets tomorrow."));
+    const mg=el("div","card");
+    avail.forEach(c=>{const done=entry.checked.includes(c);const ld=lastDone(c,day);
+      const sub=done?(k===TK?"Done today":"Done"):ld==null?"Not done yet":ld===1?"Last: yesterday":"Last: "+ld+" days ago";
+      const b=el("button","ex"+(done?" done":"")+(popId===c?" pop":"")+(future?" off":""),'<div class="th">'+ICONS[c]+'</div><div class="t"><b>'+c+'</b><span>'+sub+'</span></div><div class="ck"></div>');
+      b.onclick=()=>{if(future)return;if(done){if(!confirm("Undo "+c+" for "+FULL[sel]+"?"))return;entry.checked=entry.checked.filter(x=>x!==c)}else{entry.checked.push(c);buzz()}popId=c;S.log[k]=entry;save();render();if(!done)gymCelebrate(c)};
+      mg.appendChild(b)});
+    main.appendChild(mg);
+    main.appendChild(el("div","lbl","<span>Every day</span>"));
+    const list=el("div","card");
+    const prevD=(S.log[key(addDays(day,-1))]||{}).daily||{};
+    const shown=DAILY.filter(([id])=>entry.daily[id]||!prevD[id]);
+    if(!shown.length)list.appendChild(el("div","ex",'<div class="th">😌</div><div class="t"><b style="text-transform:none">Rest day</b><span>Both are back tomorrow.</span></div>'));
+    shown.forEach(([id,label,ic])=>{const done=!!entry.daily[id];
+      const b=el("div","ex"+(done?" done":"")+(popId===id?" pop":"")+(future?" off":""),'<div class="th">'+ic+'</div><div class="t"><b style="text-transform:none">'+label+'</b><span>'+(VIDEOS[id]?'<a class="vlink" href="'+VIDEOS[id]+'" target="_blank" rel="noopener">▶ Watch</a>':'')+(done?(VIDEOS[id]?' · ':'')+'Done':'')+'</span></div><div class="ck"></div>');
+      b.setAttribute("role","button");const vl=b.querySelector(".vlink");if(vl)vl.onclick=ev=>ev.stopPropagation();
+      b.onclick=()=>{if(future)return;entry.daily[id]=!done;if(!done)buzz();popId=id;S.log[k]=entry;save();render()};list.appendChild(b)});
+    main.appendChild(list);
+  } else if(view==="protein"){
+    const pc=el("div","card");const met=ptot>=PGOAL;
+    pc.innerHTML='<div style="display:flex;align-items:flex-start;justify-content:space-between"><div class="big'+(popId==="protein"?" pop":"")+'" style="'+(met?"color:var(--green)":"")+'">'+ptot+'<small>g of '+PGOAL+'</small></div>'+(entry.protein.length&&!future?'<button class="undo">Undo '+entry.protein[entry.protein.length-1]+'g</button>':'')+'</div><div class="pb'+(met?" ok":"")+'" style="height:10px;margin-top:10px"><i style="width:'+Math.min(100,Math.round(ptot/PGOAL*100))+'%"></i></div>'+(met?'<div class="okbadge">✅ Protein complete · goal crushed 💪</div>':'<div class="hsync">'+(PGOAL-ptot)+' g to go</div>')+'<div class="row3"></div>';
+    [20,40,80].forEach(g=>{const b=el("button","btn","+"+g+"g");b.disabled=future;b.onclick=()=>{popId="protein";addProtein(g)};pc.querySelector(".row3").appendChild(b)});
+    const u=pc.querySelector(".undo");if(u)u.onclick=()=>{entry.protein.pop();S.log[k]=entry;save();render()};
+    main.appendChild(pc);
+    if(met&&k===TK){let c0="";try{c0=localStorage.getItem("pgoal.cel")||""}catch(e){}if(c0!==k){try{localStorage.setItem("pgoal.cel",k)}catch(e){}setTimeout(celebrate,400)}}
+    main.appendChild(el("div","lbl","<span>This week</span><span>goal "+PGOAL+" g</span>"));
+    const wk=el("div","card");const bars=el("div","bars");
+    DAYS.forEach((nm,i)=>{const dk=key(addDays(mon,i)),v=proteinOf(dk);bars.appendChild(el("div","bar",(v?'<em>'+v+'</em>':'')+'<i style="height:'+Math.min(100,v/180*100)+'%;background:'+(v>=PGOAL?'var(--blue)':v?'#1f4f99':'#1c1e22')+(i===sel?';outline:2px solid #5c9dff;outline-offset:1px':'')+'"></i><span>'+nm[0]+'</span>'))});
+    wk.appendChild(bars);main.appendChild(wk);
+    main.appendChild(el("div","lbl","<span>Steps</span><span>goal "+n(SGOAL)+"</span>"));
+    const sc=el("div","card");const smet=stot>=SGOAL,locked=smet&&!entry.stepsUnlocked;
+    sc.innerHTML='<div class="big" style="font-size:36px;'+(smet?"color:var(--green)":"")+'">'+n(stot)+'<small>steps</small></div><div class="pb'+(smet?" ok":"")+'" style="height:10px;margin-top:10px"><i style="width:'+Math.min(100,Math.round(stot/SGOAL*100))+'%"></i></div>'+(entry.healthAt?'<div class="hsync">❤️ '+n(entry.health)+' from Apple Health · synced '+new Date(entry.healthAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+'</div>':'')+(locked?'<button class="okbadge" style="font:inherit;font-weight:700;font-size:13px">✅ Steps complete · tap to edit</button>':'<div class="row3"></div>');
+    const lk=sc.querySelector("button.okbadge");if(lk)lk.onclick=()=>{entry.stepsUnlocked=true;S.log[k]=entry;save();render()};
+    const r3=sc.querySelector(".row3");if(r3)[[1000,"+1,000",""],[2500,"+2,500",""],[-1000,"−1,000"," gr"]].forEach(([d,t,c])=>{const b=el("button","btn"+c,t);b.disabled=future;b.onclick=()=>addSteps(d);r3.appendChild(b)});
+    main.appendChild(sc);
+  } else {
+    // progress
+    let streak=0,d=new Date(today);if(!musclesOf(key(d)))d=addDays(d,-1);while(musclesOf(key(d))&&streak<3650){streak++;d=addDays(d,-1)}
+    let rot=0;{let pool=[...CATS];const ks=Object.keys(S.log).sort();if(ks.length){let dd=parse(ks[0]<S.start?ks[0]:S.start);while(key(dd)<=TK){const c=(S.log[key(dd)]||{}).checked||[];pool=pool.filter(x=>!c.includes(x));if(!pool.length){rot++;pool=[...CATS]}dd=addDays(dd,1)}}}
+    let pt=0,pn=0;for(let i=0;i<7;i++){const v=proteinOf(key(addDays(today,-i)));if(v){pt+=v;pn++}}
+    const st=el("div","stats");
+    st.appendChild(el("div","st","<span>Streak</span><b>🔥 "+streak+"</b>"));
+    st.appendChild(el("div","st","<span>Rotations</span><b>"+rot+"</b>"));
+    st.appendChild(el("div","st","<span>Protein avg</span><b>"+(pn?Math.round(pt/pn):0)+"<small>g</small></b>"));
+    main.appendChild(st);
+    main.appendChild(el("div","lbl","<span>Muscle groups · last 4 weeks</span>"));
+    const hm=el("div","card");const g=el("div","hm");
+    CATS.forEach(c=>{g.appendChild(el("span",null,c.charAt(0).toUpperCase()+c.slice(1)));const row=el("div");for(let i=27;i>=0;i--){const dk=key(addDays(today,-i));row.appendChild(el("i",((S.log[dk]||{}).checked||[]).includes(c)?"on":""))}g.appendChild(row)});
+    hm.appendChild(g);main.appendChild(hm);
+    main.appendChild(el("div","lbl","<span>Workout days per week</span>"));
+    const wb=el("div","card");const bars=el("div","bars");const thisMon=addDays(today,-((today.getDay()+6)%7));
+    for(let w=7;w>=0;w--){const m0=addDays(thisMon,-7*w);let c=0;for(let i=0;i<7;i++)if(musclesOf(key(addDays(m0,i))))c++;
+      bars.appendChild(el("div","bar",(c?'<em>'+c+'</em>':'')+'<i style="height:'+(c/7*100)+'%;background:'+(w===0?'#1f4f99':'var(--blue)')+'"></i><span>'+(w===0?"Now":m0.toLocaleDateString(undefined,{month:"numeric",day:"numeric"}))+'</span>'))}
+    wb.appendChild(bars);main.appendChild(wb);
+    main.appendChild(el("div","lbl","<span>Steps · last 7 days</span><span>goal "+n(SGOAL)+"</span>"));
+    const sb=el("div","card");const sbars=el("div","bars");
+    for(let i=6;i>=0;i--){const dd=addDays(today,-i),v=stepsOf(key(dd));sbars.appendChild(el("div","bar",(v?'<em>'+(v>=1000?Math.round(v/100)/10+"k":v)+'</em>':'')+'<i style="height:'+Math.min(100,v/10000*100)+'%;background:'+(v>=SGOAL?'var(--green)':v?'#1f4f99':'#1c1e22')+'"></i><span>'+DAYS[(dd.getDay()+6)%7][0]+'</span>'))}
+    sb.appendChild(sbars);main.appendChild(sb);
+  }
+  if(k===TK&&stot>=SGOAL){let c0="";try{c0=localStorage.getItem("sgoal.cel")||""}catch(e){}if(c0!==k){try{localStorage.setItem("sgoal.cel",k)}catch(e){}setTimeout(()=>stepsCelebrate(stot),500)}}
+  if(k===TK&&ptot>=PGOAL&&view!=="protein"){let c0="";try{c0=localStorage.getItem("pgoal.cel")||""}catch(e){}if(c0!==k){try{localStorage.setItem("pgoal.cel",k)}catch(e){}setTimeout(celebrate,400)}}
+  document.getElementById("note").textContent=view!=="today"?"":future?"Upcoming days preview what's left in your rotation.":"Checked muscle groups drop off the next day until all six are done.";
+  document.getElementById("reset").style.display=view==="progress"?"":"none";
   popId=null;
 }
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
