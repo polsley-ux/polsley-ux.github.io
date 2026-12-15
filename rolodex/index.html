@@ -427,7 +427,7 @@ function normalizeUpdate(u){
   }
   const type=UPDATE_TYPE_IDS.includes(u.type)?u.type:"";
   const outcome=(type==="firstMeet"&&["great","okay","bad"].includes(u.outcome))?u.outcome:"";
-  return {id:u.id?String(u.id):newUpdId(),date,type,text:u.text?String(u.text):"",where:type==="firstMeet"&&u.where?String(u.where):"",outcome};
+  return {id:u.id?String(u.id):newUpdId(),date,type,text:u.text?String(u.text):"",where:type==="firstMeet"&&u.where?String(u.where):"",outcome,win:type==="firstMeet"&&u.win?String(u.win):""};
 }
 function normalizeUpdates(raw){
   if(!Array.isArray(raw))return [];
@@ -546,6 +546,14 @@ function approachesCard(){
   };
   card.appendChild(mk("This week",s.week,s.weekPct));
   card.appendChild(mk("This month",s.month,s.monthPct));
+  {
+    let n=0,g=0,o=0,b=0;for(const p of people())for(const u of (p.updates||[]))if(u.type==="firstMeet"){n++;if(u.outcome==="great")g++;else if(u.outcome==="okay")o++;else if(u.outcome==="bad")b++}
+    const pc=x=>n?Math.round(100*x/n)+"%":"–";
+    const row=h("div",{class:"aprow"});
+    row.appendChild(h("div",{class:"txt"},[h("div",{class:"name",text:"All time"}),h("div",{class:"sub",text:"Great "+pc(g)+" · Okay "+pc(o)+" · Didn't go well "+pc(b)})]));
+    const st=h("div",{class:"apstat"});st.appendChild(h("b",{text:String(n)}));st.appendChild(h("span",{text:n===1?"approach":"approaches"}));row.appendChild(st);
+    card.appendChild(row);
+  }
   return card;
 }
 
@@ -1857,6 +1865,7 @@ function paintHome(stage){
     actionLabel3:"Settings",
     actionIcon3:svgIcon("M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zM19.4 13a7.7 7.7 0 0 0 .1-2l2-1.5-2-3.5-2.4 1a7.6 7.6 0 0 0-1.7-1L15 4h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1L6.5 6.5l-2 3.5 2 1.5a7.7 7.7 0 0 0 .1 2l-2 1.5 2 3.5 2.4-1a7.6 7.6 0 0 0 1.7 1L11 22h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.5-2-1.5z",18)
   }));
+  stage.appendChild(approachesCard());
   maybeOfferTrip();
   if(S.trip&&S.trip.city)stage.appendChild(travelBanner());
   else if(tripOffer&&tripOffer.city)stage.appendChild(tripOfferBanner());
@@ -1888,7 +1897,6 @@ function paintHome(stage){
   qaBtn.appendChild(h("span",{class:"chev",text:"›"}));
   stage.appendChild(qaBtn);
   stage.appendChild(spBtn);
-  stage.appendChild(approachesCard());
   const cn=confList().length;
   const confBtn=h("button",{type:"button",class:"conf-home",onClick:()=>{buzz();go({view:"confidence"})}});
   confBtn.appendChild(h("div",{class:"ico",text:"✨"}));
@@ -2102,6 +2110,7 @@ function paintProfile(stage,id){
       item.appendChild(when);
       if(u.where)item.appendChild(h("div",{class:"where",text:u.where}));
       if(u.text)item.appendChild(h("div",{class:"body",text:u.text}));
+      if(u.win)item.appendChild(h("div",{class:"body",style:{color:"#7ee0a1"},text:"✨ "+u.win}));
       item.addEventListener("click",()=>{buzz();startUpdate(p,u)});
       ubox.appendChild(item);
     });
@@ -2131,7 +2140,8 @@ function startUpdate(p,u){
     type:u&&u.type?u.type:"",
     text:u&&u.text?u.text:"",
     where:u&&u.where?u.where:"",
-    outcome:u&&u.outcome?u.outcome:""
+    outcome:u&&u.outcome?u.outcome:"",
+    win:u&&u.win?u.win:""
   };
   go({view:"update",id:p.id,updateId:updDraft.id});
 }
@@ -2145,7 +2155,8 @@ function saveUpdate(){
     type:updDraft.type||"",
     text:(updDraft.text||"").trim(),
     where:updDraft.where||"",
-    outcome:updDraft.outcome||""
+    outcome:updDraft.outcome||"",
+    win:updDraft.win||""
   });
   if(!Array.isArray(p.updates))p.updates=[];
   const i=p.updates.findIndex(x=>x.id===rec.id);
@@ -2243,13 +2254,16 @@ function saveQuickAdd(){
   const country=(qaDraft.country||"").trim();
   if(!city||!country){alert("City and country are needed.");return}
   if(!["great","okay","bad"].includes(qaDraft.outcome)){alert("How did the approach go?");return}
+  if(!(qaDraft.text||"").trim()){alert("Write a line about what happened.");return}
+  if(!(qaDraft.win||"").trim()){alert("Add one positive thing about it.");return}
   const upd=normalizeUpdate({
     id:newUpdId(),
     date:dateKey(new Date()),
     type:"firstMeet",
     text:(qaDraft.text||"").trim(),
     where:(qaDraft.where||"").trim(),
-    outcome:qaDraft.outcome
+    outcome:qaDraft.outcome,
+    win:(qaDraft.win||"").trim()
   });
   const fields={
     name,country,city,tier:2,description:"",
@@ -2350,10 +2364,14 @@ function paintQuickAdd(stage){
   });
   stage.appendChild(pills);
 
-  const note=h("textarea",{placeholder:"A short note"});
+  const note=h("textarea",{placeholder:"What did you say, how did she react?"});
   note.value=qaDraft.text||"";
   note.addEventListener("input",()=>{qaDraft.text=note.value});
-  stage.appendChild(field("Note",note));
+  stage.appendChild(field("What happened",note));
+  const winIn=h("textarea",{placeholder:"Even if it went badly: one thing you did well or learned"});
+  winIn.value=qaDraft.win||"";
+  winIn.addEventListener("input",()=>{qaDraft.win=winIn.value});
+  stage.appendChild(field("Something positive",winIn));
 
   const ig=h("input",{type:"text",placeholder:"username"});
   ig.value=qaDraft.instagram||"";
@@ -3058,7 +3076,7 @@ function wxAddContact(c,ask){
   if(!name)return null;
   if(ask&&wxFind({name,city})&&!confirm(name+" in "+(city||"?")+" is already in Wx. Add again anyway?"))return null;
   const ups=[];
-  if(c.firstMeet||c.where||c.outcome){ups.push(normalizeUpdate({id:newUpdId(),date:c.date||dateKey(new Date()),type:"firstMeet",text:(c.firstMeet||"").trim(),where:(c.where||"").trim(),outcome:["great","okay","bad"].includes(c.outcome)?c.outcome:"okay"}))}
+  if(c.firstMeet||c.where||c.outcome){ups.push(normalizeUpdate({id:newUpdId(),date:c.date||dateKey(new Date()),type:"firstMeet",text:(c.firstMeet||"").trim(),where:(c.where||"").trim(),outcome:["great","okay","bad"].includes(c.outcome)?c.outcome:"okay",win:(c.win||"").trim()}))}
   const fields={name,country,city,tier:[1,2,3].includes(+c.tier)?+c.tier:2,description:(c.description||"").trim(),instagram:normIg(c.instagram||""),whatsapp:(c.whatsapp||"").trim(),notes:(c.notes||"").trim(),photo:/^data:image\//.test(c.photo||"")?c.photo:null,metVia:(c.metVia||"In person").trim(),status:STATUSES.includes(c.status)?c.status:STATUS_DEFAULT,updates:ups};
   const k=lookupCoords(city,country)||peerCoords(city,country,null);
   if(k){fields.lat=k.lat;fields.lng=k.lng}else{fields.lat=null;fields.lng=null}
@@ -3101,7 +3119,7 @@ function wxApplyOp(o){
     return true;
   }
   if(op==="log"){
-    const u=normalizeUpdate({id:newUpdId(),date:o.date||dateKey(new Date()),type:UPDATE_TYPE_IDS.includes(o.type)?o.type:"other",text:o.text||"",where:o.where||"",outcome:o.outcome||""});
+    const u=normalizeUpdate({id:newUpdId(),date:o.date||dateKey(new Date()),type:UPDATE_TYPE_IDS.includes(o.type)?o.type:"other",text:o.text||"",where:o.where||"",outcome:o.outcome||"",win:o.win||""});
     p.updates=normalizeUpdates([u,...(p.updates||[])]);applyContactFromUpdates(p);return true;
   }
   if(op==="delete"){S.people=people().filter(x=>x!==p);return true}

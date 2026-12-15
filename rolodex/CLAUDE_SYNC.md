@@ -26,3 +26,4 @@ When Ryan tells Claude about a meetup (in the Claude iPhone app), also create an
 ## Standing requests
 - Whenever Ryan talks about Wx, check data.json for contacts without a photo and ask him for one (he wants every contact to have a photo).
 - After a meetup date has passed, ask Ryan how the place was (rating 1–5 and a short review) and save it on that Best place.
+- Ryan's goal: one approach every day. When he tells Claude about an approach, log it as `add` with firstMeet, where, outcome (great|okay|bad), `firstMeet` text = what happened, and `win` = one positive thing about it (ask for it if he does not say). For an existing contact use `log` with type firstMeet plus outcome and win.
