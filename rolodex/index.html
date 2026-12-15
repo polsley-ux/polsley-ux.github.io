@@ -224,6 +224,9 @@ input[type=date],input[type=time]{color-scheme:dark;min-height:48px}
 .wxpop-list .row{padding:10px 14px;font-size:16px}
 .wxpop-list .avatar{width:32px;height:32px;font-size:12px}
 .where-line{display:block;width:100%;margin:2px 0 6px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px;background:transparent;color:var(--muted);font:600 13px system-ui,-apple-system,sans-serif;text-align:center;cursor:pointer}
+#todaybar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(20,24,34,.94);color:var(--text);font:600 14px system-ui,-apple-system,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
+#stage{padding-bottom:84px}
+.dirbtn{display:inline-block;margin-top:6px;padding:5px 11px;border-radius:999px;background:var(--accent);color:#fff!important;font:600 12.5px system-ui,-apple-system,sans-serif;text-decoration:none}
 </style>
 </head><body>
 <div id="app"><div id="stage"></div></div>
@@ -857,9 +860,22 @@ function placeRow(leading,title,count,overdue,onClick){
   return row;
 }
 
+function wxTodayBar(){
+  let b=document.getElementById("todaybar");
+  if(!unlocked){if(b)b.style.display="none";return}
+  if(!b){
+    b=document.createElement("button");b.id="todaybar";b.type="button";
+    b.addEventListener("click",()=>{buzz();const t=startOfDay(new Date());planToday=t;planTK=dateKey(t);planMon=mondayOf(t);planSel=(t.getDay()+6)%7;draft=null;updDraft=null;qaDraft=null;pickDraft=null;nav=[{view:"home"}];render("back")});
+    document.body.appendChild(b);
+  }
+  const t=new Date(),w=whereOn(dateKey(t));
+  b.textContent="📅 "+t.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})+(w&&w.city?" · "+w.city:"");
+  b.style.display="block";
+}
 function paint(){
   destroyMap();
-  if(!unlocked){paintLock();return}
+  if(!unlocked){paintLock();wxTodayBar();return}
+  setTimeout(wxTodayBar,0);
   hideLock();
   window.scrollTo(0,0);
   const stage=document.getElementById("stage");
@@ -935,7 +951,8 @@ function planSlotEl(date,slot,data){
     const dest=spx?[spx.name,(spx.area||"").replace(/[()]/g,""),spx.city,spx.country].filter(Boolean).join(", "):plc+", "+spotCity();
     const origin=(S.settings&&S.settings.homeAddress)||"Cosmopolitan Residence, Av. Ensenada 2782, Madero (Cacho), Tijuana, B.C., Mexico";
     const url="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(origin)+"&destination="+encodeURIComponent(dest);
-    const a=h("a",{class:"sub",href:url,target:"_blank",rel:"noopener",text:"📍 "+plc+"  ›",style:{color:"var(--accent)",textDecoration:"none",display:"block"}});
+    txt.appendChild(h("div",{class:"sub",text:"📍 "+plc}));
+    const a=h("a",{class:"dirbtn",href:url,target:"_blank",rel:"noopener",text:"🧭 Directions"});
     a.addEventListener("click",e=>{e.stopPropagation()});
     txt.appendChild(a);
   }
@@ -2876,7 +2893,7 @@ const PIN_COPY={
   change2:["Wx","Enter it again"]
 };
 
-function paintLock(){
+function paintLock(){const _tb=document.getElementById("todaybar");if(_tb)_tb.style.display="none";
   showLockShell();
   clearStage();
   const lock=document.getElementById("lock");
@@ -3142,7 +3159,7 @@ async function syncPush(force){
   lastPushed=body;
 }
 function syncSoon(){if(!syncCfg())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>{if(!syncBusy)syncPush(false).catch(()=>{})},4000)}
-function toastWx(t){const d=document.createElement("div");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1c2230;color:#fff;padding:10px 16px;border-radius:12px;font:600 14px system-ui;z-index:99999;box-shadow:0 6px 20px rgba(0,0,0,.4)";document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function toastWx(t){const d=document.createElement("div");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#1c2230;color:#fff;padding:10px 16px;border-radius:12px;font:600 14px system-ui;z-index:99999;box-shadow:0 6px 20px rgba(0,0,0,.4)";document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 function syncSetup(){
   const c=syncCfg()||{};
   const repo=prompt("Private repository (owner/name)",c.repo||"polsley-ux/wx-data");if(repo===null)return;
