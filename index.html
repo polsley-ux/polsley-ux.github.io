@@ -85,8 +85,14 @@ button:disabled{opacity:.4}
 .stepmsg{min-width:240px;position:fixed;left:50%;top:40%;z-index:10000;transform:translate(-50%,-50%);background:linear-gradient(135deg,#0b1f2a,#0e2f3d);border:1px solid #38c6ff;border-radius:22px;padding:18px 26px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:system-ui,-apple-system,sans-serif;animation:gymin 2.5s ease forwards;box-shadow:0 0 40px rgba(56,198,255,.35)}
 .stepmsg .ic{font-size:44px}.stepmsg b{font-size:26px;color:#7fdcff;white-space:nowrap}.stepmsg span:last-child{font-size:15px;color:#cdefff;font-weight:600}
 .tdone{display:block;margin-top:2px;font:700 11px system-ui,-apple-system,sans-serif;color:#2fd47a;letter-spacing:.02em}
+.titlerow{display:flex;align-items:center;gap:12px}
+.hsteps{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+.snum{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.sbtns{display:flex;flex-direction:column;gap:4px}
+.sbtn{border:0;background:var(--blue2);color:var(--blue3);font:inherit;font-size:11px;font-weight:700;border-radius:7px;padding:3px 7px}
+.sbtn:active{transform:scale(.92)}
 </style></head><body>
-<header><div><div class="date" id="date"></div><h1 id="title"></h1></div><a id="gog" class="gog" target="_blank" rel="noopener"></a></header>
+<header><div><div class="date" id="date"></div><div class="titlerow"><h1 id="title"></h1><div class="hsteps" id="hsteps"></div></div></div><a id="gog" class="gog" target="_blank" rel="noopener"></a></header>
 <div class="card days" id="tabs"></div>
 <div id="main"></div>
 <p class="note" id="note"></p>
@@ -167,6 +173,11 @@ function render(){
   const used=CATS.length-avail.length+entry.checked.filter(c=>avail.includes(c)).length;
   const addProtein=g=>{const before=sum(entry.protein);entry.protein.push(g);buzz();S.log[k]=entry;save();render();if(before<PGOAL&&before+g>=PGOAL&&k===TK){try{localStorage.setItem("pgoal.cel",k)}catch(e){}celebrate()}};
   const addSteps=d=>{if(stot+d<0)return;entry.stepsLog.push(d);buzz();if(stot<SGOAL&&stot+d>=SGOAL)entry.stepsUnlocked=false;S.log[k]=entry;save();render();if(k===TK&&stot<SGOAL&&stot+d>=SGOAL){try{localStorage.setItem("sgoal.cel",k)}catch(e){}stepsCelebrate(stot+d)}};
+  {const hs=document.getElementById("hsteps");
+   if(view!=="today"){hs.innerHTML=""}else{const locked=stot>=SGOAL&&!entry.stepsUnlocked;
+   hs.innerHTML='<span class="snum" style="color:'+(stot>=SGOAL?'#2fd47a':'#ff5a5f')+'">'+n(stot)+'</span><span>steps</span>'+(future?'':locked?'<button class="slock" title="Tap to edit">✅<br>Complete</button>':'<span class="sbtns"><button class="sbtn" data-d="1000">+1000</button><button class="sbtn" data-d="-1000">-1000</button></span>');
+   const lk=hs.querySelector(".slock");if(lk)lk.onclick=()=>{entry.stepsUnlocked=true;S.log[k]=entry;save();render()};
+   hs.querySelectorAll(".sbtn").forEach(sb=>sb.onclick=()=>addSteps(+sb.dataset.d));}}
   if(view==="today"){
     const left=avail.filter(c=>!entry.checked.includes(c));
     main.appendChild(el("div","lbl","<span>Muscle groups</span><span>"+left.length+" left</span>"));
@@ -195,12 +206,6 @@ function render(){
     const u=pc.querySelector(".undo");if(u)u.onclick=()=>{entry.protein.pop();S.log[k]=entry;save();render()};
     main.appendChild(pc);
     if(met&&k===TK){let c0="";try{c0=localStorage.getItem("pgoal.cel")||""}catch(e){}if(c0!==k){try{localStorage.setItem("pgoal.cel",k)}catch(e){}setTimeout(celebrate,400)}}
-    main.appendChild(el("div","lbl","<span>Steps</span><span>goal "+n(SGOAL)+"</span>"));
-    const sc=el("div","card");const smet=stot>=SGOAL,locked=smet&&!entry.stepsUnlocked;
-    sc.innerHTML='<div class="big" style="font-size:36px;'+(smet?"color:var(--green)":"")+'">'+n(stot)+'<small>steps</small></div><div class="pb'+(smet?" ok":"")+'" style="height:10px;margin-top:10px"><i style="width:'+Math.min(100,Math.round(stot/SGOAL*100))+'%"></i></div>'+(entry.healthAt?'<div class="hsync">❤️ '+n(entry.health)+' from Apple Health · synced '+new Date(entry.healthAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+'</div>':'')+(locked?'<button class="okbadge" style="font:inherit;font-weight:700;font-size:13px">✅ Steps complete · tap to edit</button>':'<div class="row3"></div>');
-    const lk=sc.querySelector("button.okbadge");if(lk)lk.onclick=()=>{entry.stepsUnlocked=true;S.log[k]=entry;save();render()};
-    const r3=sc.querySelector(".row3");if(r3)[[1000,"+1,000",""],[2500,"+2,500",""],[-1000,"−1,000"," gr"]].forEach(([d,t,c])=>{const b=el("button","btn"+c,t);b.disabled=future;b.onclick=()=>addSteps(d);r3.appendChild(b)});
-    main.appendChild(sc);
   } else {
     // progress
     let streak=0,d=new Date(today);if(!musclesOf(key(d)))d=addDays(d,-1);while(musclesOf(key(d))&&streak<3650){streak++;d=addDays(d,-1)}
