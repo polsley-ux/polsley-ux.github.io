@@ -549,10 +549,10 @@ function askOutCard(){
   const card=h("div",{class:"card apcard"});
   card.appendChild(h("div",{class:"section",style:{margin:"0 0 4px"},text:"💬 Ask out & meet up"}));
   if(!L.length){card.appendChild(h("div",{class:"sub",style:{padding:"6px 0"},text:"No one on the list. Tell Claude who to add."}));return card}
-  L.sort((a,b)=>String(a.askOutSince||"").localeCompare(String(b.askOutSince||"")));
+  L.sort((a,b)=>(b.askOutTop?1:0)-(a.askOutTop?1:0)||String(a.askOutSince||"").localeCompare(String(b.askOutSince||"")));
   for(const p of L){
     const b=h("button",{type:"button",class:"pbtn",style:{padding:"8px 12px"},text:"✓ Done",onClick:()=>{buzz();const mu=p.askOutKind==="meetup";p.askOut=false;p.updates=normalizeUpdates([normalizeUpdate({id:newUpdId(),date:dateKey(new Date()),type:"text",text:mu?"Reached out to meet up":"Asked out"}),...(p.updates||[])]);save();render()}});
-    card.appendChild(wxMiniRow(p,(p.askOutKind==="meetup"?"Meet up":"Ask out")+(p.askOutNote?" · "+p.askOutNote:""),b));
+    card.appendChild(wxMiniRow(p,(p.askOutTop?"⭐ Next · ":"")+(p.askOutKind==="meetup"?"Meet up":"Ask out")+(p.askOutNote?" · "+p.askOutNote:""),b));
   }
   return card;
 }
@@ -3175,7 +3175,7 @@ function wxApplyOp(o){
     p.updates=normalizeUpdates([u,...(p.updates||[])]);applyContactFromUpdates(p);return true;
   }
   if(op==="delete"){S.people=people().filter(x=>x!==p);return true}
-  if(op==="askout"){p.askOut=!o.remove;if(!o.remove){p.askOutSince=p.askOutSince||dateKey(new Date());p.askOutNote=String(o.note||p.askOutNote||"");p.askOutKind=o.kind==="meetup"?"meetup":"askout"}else{p.askOutNote=""}return true}
+  if(op==="askout"){p.askOut=!o.remove;if(!o.remove){if(o.top){for(const x of people())if(x!==p&&x.askOutTop)x.askOutTop=false;p.askOutTop=true}p.askOutSince=p.askOutSince||dateKey(new Date());p.askOutNote=String(o.note||p.askOutNote||"");p.askOutKind=o.kind==="meetup"?"meetup":"askout"}else{p.askOutNote="";p.askOutTop=false}return true}
   if(op==="birthday"){const b=String(o.birthday||"");if(!/^(\d{4}-)?\d{2}-\d{2}$/.test(b))return false;p.birthday=b;return true}
   if(op==="photo"){if(!/^data:image\//.test(o.data||""))return false;p.photo=o.data;return true}
   return false;
