@@ -1918,13 +1918,13 @@ function paintHome(stage){
     actionLabel3:"Settings",
     actionIcon3:svgIcon("M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zM19.4 13a7.7 7.7 0 0 0 .1-2l2-1.5-2-3.5-2.4 1a7.6 7.6 0 0 0-1.7-1L15 4h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1L6.5 6.5l-2 3.5 2 1.5a7.7 7.7 0 0 0 .1 2l-2 1.5 2 3.5 2.4-1a7.6 7.6 0 0 0 1.7 1L11 22h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.5-2-1.5z",18)
   }));
-  stage.appendChild(approachesCard());
-  stage.appendChild(askOutCard());
-  {const bc=birthdaysCard();if(bc)stage.appendChild(bc)}
   maybeOfferTrip();
   if(S.trip&&S.trip.city)stage.appendChild(travelBanner());
   else if(tripOffer&&tripOffer.city)stage.appendChild(tripOfferBanner());
   stage.appendChild(paintPlanner());
+  stage.appendChild(approachesCard());
+  stage.appendChild(askOutCard());
+  {const bc=birthdaysCard();if(bc)stage.appendChild(bc)}
   if(!(S.trip&&S.trip.city)){
     const tripBtn=h("button",{type:"button",class:"conf-home",onClick:()=>{buzz();go({view:"tripick"})}});
     tripBtn.appendChild(h("div",{class:"ico",text:"✈️"}));
