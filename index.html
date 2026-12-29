@@ -42,6 +42,17 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:1px 0 0}
 .ex.done .ck{background:#34c759;border-color:#34c759}
 .ex.done .ck::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .ex.off{opacity:.5}
+.ex .t .wlink{display:block;width:max-content;color:var(--blue3)!important;font-weight:600;font-size:13px;padding:5px 14px 5px 0;margin-bottom:-5px}
+.wsheet{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;animation:wfade .18s ease}
+.wbox{width:100%;max-width:560px;max-height:82vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line2);border-bottom:0;border-radius:22px 22px 0 0;animation:wup .24s ease}
+.whead{display:flex;align-items:flex-start;justify-content:space-between;padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+.whead b{display:block;font-size:21px;font-weight:800;letter-spacing:-.01em}.whead span{font-size:13px;color:var(--muted)}
+.wx{border:0;background:var(--card2);color:var(--muted);width:34px;height:34px;border-radius:50%;font:700 14px system-ui,-apple-system,sans-serif;flex:none}
+.wlist{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 18px calc(env(safe-area-inset-bottom) + 24px)}
+.wsec{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 2px}
+.wrow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none}
+.wrow b{font-size:16px;font-weight:600}.wrow span{font-size:13.5px;color:var(--blue3);font-weight:600;text-align:right;flex:none}
+@keyframes wfade{from{opacity:0}to{opacity:1}}@keyframes wup{from{transform:translateY(40px)}to{transform:none}}
 .vlink{color:var(--blue3);text-decoration:none}
 .banner{border-radius:16px;padding:12px;text-align:center;background:linear-gradient(135deg,rgba(45,127,249,.22),rgba(47,212,122,.16));border:1px solid #1f3f77;margin-bottom:12px;font-weight:700}
 .big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.05}.big small{font-size:18px;color:#6b7280;font-weight:700;margin-left:4px;letter-spacing:0}
@@ -124,6 +135,15 @@ function gymCelebrate(cat){
 }
 const CATS=["back","abs","chest","shoulder","arms","legs"];
 const ICONS={back:"🧗",abs:"🔥",chest:"🏋️",shoulder:"🤾",arms:"💪",legs:"🦵"};
+// Exercises shown in the "See workouts" pop-up: {group:[[section,[[name,sets x reps],...]],...]}
+const WORKOUTS={"legs": [["Free weights", [["Barbell back squat", "4 × 6–8"], ["Romanian deadlift", "4 × 8–10"], ["Goblet squat", "3 × 10–12"], ["Walking lunges", "3 × 12 each leg"], ["Bulgarian split squat", "3 × 8–10 each leg"], ["Hip thrust", "4 × 8–12"]]], ["Machines", [["Leg press", "4 × 10–12"], ["Leg extension", "3 × 12–15"], ["Hamstring curl", "3 × 12–15"], ["Hip abductor", "3 × 15"], ["Standing calf raise", "4 × 12–15"]]], ["No equipment", [["Bodyweight squat", "4 × 20"], ["Reverse lunge", "3 × 15 each leg"], ["Glute bridge", "3 × 20"], ["Wall sit", "3 × 45 sec"], ["Step-ups", "3 × 15 each leg"]]]], "back": [["Free weights", [["Deadlift", "4 × 5"], ["Bent-over barbell row", "4 × 8–10"], ["One-arm dumbbell row", "3 × 10 each side"], ["Chest-supported row", "3 × 10–12"], ["Dumbbell pullover", "3 × 12"]]], ["Machines", [["Lat pulldown", "4 × 10–12"], ["Seated cable row", "4 × 10–12"], ["Assisted pull-up", "3 × 8–10"], ["Straight-arm pulldown", "3 × 12–15"], ["Back extension", "3 × 12–15"]]], ["No equipment", [["Pull-up", "4 × as many as you can"], ["Superman hold", "3 × 30 sec"], ["Bird dog", "3 × 12 each side"], ["Reverse snow angel", "3 × 15"]]]], "chest": [["Free weights", [["Barbell bench press", "4 × 6–8"], ["Incline dumbbell press", "4 × 8–10"], ["Flat dumbbell press", "3 × 10"], ["Dumbbell fly", "3 × 12"]]], ["Machines", [["Chest press machine", "4 × 10–12"], ["Pec deck", "3 × 12–15"], ["Cable crossover", "3 × 12–15"], ["Incline press machine", "3 × 10–12"]]], ["No equipment", [["Push-up", "4 × 15–20"], ["Incline push-up", "3 × 20"], ["Decline push-up", "3 × 12–15"], ["Wide push-up", "3 × 15"], ["Chest dip", "3 × 8–12"]]]], "shoulder": [["Free weights", [["Standing overhead press", "4 × 6–8"], ["Seated dumbbell press", "4 × 8–10"], ["Arnold press", "3 × 10"], ["Lateral raise", "4 × 12–15"], ["Front raise", "3 × 12"], ["Bent-over reverse fly", "3 × 12–15"]]], ["Machines", [["Shoulder press machine", "4 × 10–12"], ["Cable lateral raise", "3 × 12–15"], ["Face pull", "4 × 15"], ["Reverse pec deck", "3 × 12–15"]]], ["No equipment", [["Pike push-up", "4 × 8–12"], ["Wall walk", "3 × 5"], ["Plank shoulder tap", "3 × 20"], ["Arm circles", "3 × 30 sec each way"]]]], "arms": [["Biceps", [["Barbell curl", "4 × 8–10"], ["Dumbbell curl", "3 × 10–12"], ["Hammer curl", "3 × 10–12"], ["Preacher curl", "3 × 10–12"], ["Cable curl", "3 × 12–15"]]], ["Triceps", [["Triceps rope pushdown", "4 × 12–15"], ["Overhead triceps extension", "3 × 10–12"], ["Skull crusher", "3 × 10"], ["Close-grip bench press", "4 × 8"], ["Dumbbell kickback", "3 × 12–15"]]], ["No equipment", [["Chin-up", "4 × as many as you can"], ["Diamond push-up", "3 × 10–15"], ["Bench dip", "3 × 12–15"]]]], "abs": [["Gym", [["Cable crunch", "4 × 12–15"], ["Hanging leg raise", "4 × 10–12"], ["Ab wheel rollout", "3 × 8–12"], ["Decline sit-up", "3 × 12–15"], ["Cable woodchopper", "3 × 12 each side"], ["Pallof press", "3 × 12 each side"]]], ["No equipment", [["Plank", "3 × 60 sec"], ["Side plank", "3 × 40 sec each side"], ["Bicycle crunch", "3 × 20 each side"], ["Lying leg raise", "3 × 15"], ["Mountain climbers", "3 × 40 sec"], ["Russian twist", "3 × 20 each side"], ["Dead bug", "3 × 12 each side"], ["Hollow hold", "3 × 30 sec"]]]]};
+function openWorkouts(c){
+  const o=el("div","wsheet"),title=c.charAt(0).toUpperCase()+c.slice(1),total=WORKOUTS[c].reduce((n,x)=>n+x[1].length,0);
+  o.innerHTML='<div class="wbox" role="dialog" aria-modal="true" aria-label="'+title+' workouts"><div class="whead"><div><b>'+ICONS[c]+' '+title+'</b><span>'+total+' to choose from · tap one to see how</span></div><button class="wx" aria-label="Close">✕</button></div><div class="wlist">'+WORKOUTS[c].map(([s,l])=>'<div class="wsec">'+s+'</div>'+l.map(([n,r])=>'<a class="wrow" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent("how to "+n+" proper form")+'"><b>'+n+'</b><span>'+r+'</span></a>').join("")).join("")+'</div></div>';
+  const close=()=>{o.remove();document.body.style.overflow="";document.removeEventListener("keydown",esc)},esc=e=>{if(e.key==="Escape")close()};
+  o.onclick=e=>{if(e.target===o)close()};o.querySelector(".wx").onclick=close;document.addEventListener("keydown",esc);
+  document.body.style.overflow="hidden";document.body.appendChild(o);buzz();
+}
 const DAILY=[["p2p","Push-up workout","🤸"],["abripper","Ab workout","⚡️"]];
 // Video links: paste a URL between the quotes to make the name tappable.
 const VIDEOS={p2p:"https://youtu.be/kIaqbrWBexY?is=3kjq4RLl9R-e3zPS",abripper:"https://vimeo.com/1110400985"};
@@ -185,7 +205,8 @@ function render(){
     const mg=el("div","card");
     avail.forEach(c=>{const done=entry.checked.includes(c);const ld=lastDone(c,day);
       const sub=done?"Completed":ld==null?"Not done yet":ld===1?"Last: yesterday":"Last: "+ld+" days ago";
-      const b=el("button","ex"+(done?" done":"")+(popId===c?" pop":"")+(future?" off":""),'<div class="th">'+ICONS[c]+'</div><div class="t"><b>'+c+'</b><span>'+sub+'</span></div><div class="ck"></div>');
+      const b=el("button","ex"+(done?" done":"")+(popId===c?" pop":"")+(future?" off":""),'<div class="th">'+ICONS[c]+'</div><div class="t"><b>'+c+'</b><span>'+sub+'</span><span class="wlink" role="button" tabindex="0">See workouts ›</span></div><div class="ck"></div>');
+      b.querySelector(".wlink").onclick=ev=>{ev.stopPropagation();ev.preventDefault();openWorkouts(c)};
       b.onclick=()=>{if(future)return;if(done){if(!confirm("Undo "+c+" for "+FULL[sel]+"?"))return;entry.checked=entry.checked.filter(x=>x!==c)}else{entry.checked.push(c);buzz()}popId=c;S.log[k]=entry;save();render();if(!done)gymCelebrate(c)};
       mg.appendChild(b)});
     main.appendChild(mg);
