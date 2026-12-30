@@ -50,6 +50,10 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:1px 0 0}
 .wx{border:0;background:var(--card2);color:var(--muted);width:34px;height:34px;border-radius:50%;font:700 14px system-ui,-apple-system,sans-serif;flex:none}
 .wlist{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 18px calc(env(safe-area-inset-bottom) + 24px)}
 .wsec{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 2px}
+.cam{border:0;background:none;font-size:21px;line-height:1;padding:11px 14px;margin:-13px 0 -13px 0;vertical-align:middle;-webkit-tap-highlight-color:transparent}
+.fstrip{display:flex;gap:9px;overflow-x:auto;margin-top:13px}.fstrip:empty{display:none}.fstrip button{flex:none;border:0;padding:0;background:var(--card2);width:64px;height:64px;border-radius:12px;overflow:hidden}.fstrip img{width:100%;height:100%;object-fit:cover;display:block}
+.fview{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 18px)}
+.fview img{max-width:100%;max-height:72vh;border-radius:16px}.fview span{color:#aab0ba;font-size:14px}.fview div{display:flex;gap:12px}.fview button{border:0;border-radius:12px;padding:12px 22px;font:600 15px system-ui,-apple-system,sans-serif;background:#23262c;color:#fff}.fview div{flex-wrap:wrap;justify-content:center}.fview .est{background:var(--blue)}.fview .add{background:#14381f;color:#4be08a}.fstrip button{position:relative}.fstrip em{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.66);color:#fff;font:700 11px/18px system-ui,sans-serif}.fview .del{color:#ff7a7e}
 .wrow{display:flex;align-items:center;gap:13px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none}
 .wth{position:relative;flex:none;width:96px;height:54px;border-radius:9px;overflow:hidden;background:var(--card2)}.wth img{width:100%;height:100%;object-fit:cover;display:block}
 .wth i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.66);color:#fff;font:normal 10px/24px system-ui,sans-serif;text-align:center;padding-left:2px;box-sizing:border-box}
@@ -109,6 +113,7 @@ button:disabled{opacity:.4}
 <div class="card days" id="tabs"></div>
 <div id="main"></div>
 <p class="note" id="note"></p>
+<input id="fcam" type="file" accept="image/*" capture="environment" hidden>
 <button class="reset" id="bk" style="color:var(--muted)"></button>
 <button class="reset" id="reset">Reset all data</button>
 <nav class="tb" id="tb"><button data-v="today"><i>💪</i>Today</button><button data-v="progress"><i>📈</i>Progress</button></nav>
@@ -231,12 +236,13 @@ function render(){
       b.setAttribute("role","button");const vl=b.querySelector(".vlink");if(vl)vl.onclick=ev=>ev.stopPropagation();
       b.onclick=()=>{if(future)return;entry.daily[id]=!done;if(!done)buzz();popId=id;S.log[k]=entry;save();render()};list.appendChild(b)});
     main.appendChild(list);
-    main.appendChild(el("div","lbl","<span>Protein</span><span>goal "+PGOAL+" g</span>"));
+    main.appendChild(el("div","lbl","<span>Protein"+(future?"":'<button class="cam" id="cam" aria-label="Take a photo of your food">📷</button>')+"</span><span>goal "+PGOAL+" g</span>"));
+    const cb=document.getElementById("cam");if(cb)cb.onclick=()=>{const i=document.getElementById("fcam");i.dataset.day=k;i.value="";i.click()};
     const pc=el("div","card");const met=ptot>=PGOAL;
     pc.innerHTML='<div style="display:flex;align-items:flex-start;justify-content:space-between"><div class="big'+(popId==="protein"?" pop":"")+'" style="'+(met?"color:var(--green)":"")+'">'+ptot+'<small>g of '+PGOAL+'</small></div>'+(entry.protein.length&&!future?'<button class="undo">Undo '+entry.protein[entry.protein.length-1]+'g</button>':'')+'</div><div class="pb'+(met?" ok":"")+'" style="height:10px;margin-top:10px"><i style="width:'+Math.min(100,Math.round(ptot/PGOAL*100))+'%"></i></div>'+(met?'<div class="okbadge">✅ Protein complete · goal crushed 💪</div>':'<div class="hsync">'+(PGOAL-ptot)+' g to go</div>')+'<div class="row3"></div>';
     [20,40,80].forEach(g=>{const b=el("button","btn","+"+g+"g");b.disabled=future;b.onclick=()=>{popId="protein";addProtein(g)};pc.querySelector(".row3").appendChild(b)});
     const u=pc.querySelector(".undo");if(u)u.onclick=()=>{entry.protein.pop();S.log[k]=entry;save();render()};
-    main.appendChild(pc);
+    main.appendChild(pc);pc.appendChild(el("div","fstrip"));foodStrip(k);
     if(met&&k===TK){let c0="";try{c0=localStorage.getItem("pgoal.cel")||""}catch(e){}if(c0!==k){try{localStorage.setItem("pgoal.cel",k)}catch(e){}setTimeout(celebrate,400)}}
   } else {
     // progress
@@ -273,8 +279,36 @@ function render(){
   document.getElementById("bk").style.display=view==="progress"?"":"none";bkText();
   popId=null;
 }
+/* ---- Food photos: kept on this phone only (IndexedDB), one list per day ---- */
+let fdb=null;
+const foodDb=()=>fdb||(fdb=new Promise((ok,no)=>{const q=indexedDB.open("wo.food",1);q.onupgradeneeded=()=>q.result.createObjectStore("p",{keyPath:"id",autoIncrement:true}).createIndex("day","day");q.onsuccess=()=>ok(q.result);q.onerror=()=>{fdb=null;no(q.error)}}));
+const foodDo=async(mode,f)=>{const d=await foodDb();return new Promise((ok,no)=>{const t=d.transaction("p",mode),q=f(t.objectStore("p"));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})};
+async function foodStrip(k){
+  let L=[];try{L=await foodDo("readonly",o=>o.index("day").getAll(k))}catch(e){}
+  const s=document.querySelector(".fstrip");if(!s||key(addDays(mon,sel))!==k)return;s.innerHTML="";
+  L.forEach(p=>{const b=el("button");b.setAttribute("aria-label","Food photo");const i=new Image();i.src=p.img;b.appendChild(i);if(p.g)b.appendChild(el("em",null,p.g+"g"));b.onclick=()=>foodView(p);s.appendChild(b)});
+}
+function foodView(p){
+  const v=el("div","fview",'<img alt="Food photo"><span>'+new Date(p.at).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"})+'</span><div><button class="est">✨ Estimate protein</button><button class="add">'+(p.g?p.g+" g added · change":"+ Add grams")+'</button></div><div><button class="del">Delete</button><button class="cl">Close</button></div>');
+  v.querySelector("img").src=p.img;v.querySelector(".cl").onclick=()=>v.remove();v.onclick=e=>{if(e.target===v)v.remove()};
+  v.querySelector(".est").onclick=async()=>{const bin=atob(p.img.split(",")[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const d={files:[new File([u],"meal.jpg",{type:"image/jpeg"})],text:"Estimate the grams of protein in this meal. Give me one number first, then a short breakdown."};
+    if(!navigator.canShare||!navigator.canShare(d)){alert("Sharing photos isn’t available in this browser. Open the app from your phone.");return}
+    try{await navigator.share(d)}catch(e){if(e.name!=="AbortError")alert("Sharing didn’t work. Please try again.")}};
+  v.querySelector(".add").onclick=async()=>{const t=prompt("How many grams of protein?",p.g||"");if(t===null)return;const g=Math.round(parseFloat(t));if(!(g>0&&g<=400)){alert("Type a number of grams, like 35.");return}
+    const e=getEntry(p.day);e.protein=e.protein||[];if(p.g){const j=e.protein.lastIndexOf(p.g);if(j>=0)e.protein.splice(j,1)}e.protein.push(g);p.g=g;S.log[p.day]=e;save();try{await foodDo("readwrite",o=>o.put(p))}catch(x){}buzz();v.remove();render()};
+  v.querySelector(".del").onclick=async()=>{if(!confirm("Delete this photo?"))return;try{await foodDo("readwrite",o=>o.delete(p.id))}catch(e){}v.remove();foodStrip(p.day)};
+  document.body.appendChild(v);
+}
+document.getElementById("fcam").onchange=async e=>{
+  const f=e.target.files[0],k=e.target.dataset.day;if(!f)return;const u=URL.createObjectURL(f);
+  try{const i=new Image();i.src=u;await i.decode();const m=Math.min(1,1200/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(i.naturalWidth*m);c.height=Math.round(i.naturalHeight*m);c.getContext("2d").drawImage(i,0,0,c.width,c.height);
+    const p={day:k,at:Date.now(),img:c.toDataURL("image/jpeg",.8)};p.id=await foodDo("readwrite",o=>o.add(p));buzz();foodStrip(k);foodView(p)}
+  catch(x){alert("That photo didn’t save. Please try again.")}
+  URL.revokeObjectURL(u);
+};
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
-document.getElementById("reset").onclick=()=>{if(confirm("Erase all workout history?")){S={start:TK,log:{},fix1229:1,resetAt:Date.now()};reshadow();save();render()}};
+document.getElementById("reset").onclick=()=>{if(confirm("Erase all workout history and food photos?")){S={start:TK,log:{},fix1229:1,resetAt:Date.now()};reshadow();save();foodDo("readwrite",o=>o.clear()).catch(()=>{});render()}};
 /* ---- Backup to the private GitHub repo (same repo and key as Wx), file workouts.json ---- */
 function syncCfg(){try{return JSON.parse(localStorage.getItem("wx.sync.v1")||"null")}catch(e){return null}}
 let bkState="",syncBusy=false,syncAgain=false,syncTimer=null;
