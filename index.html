@@ -42,7 +42,7 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:1px 0 0}
 .ex.done .ck{background:#34c759;border-color:#34c759}
 .ex.done .ck::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .ex.off{opacity:.5}
-.ex .t .wlink{display:block;width:max-content;color:var(--blue3)!important;font-weight:600;font-size:13px;padding:5px 14px 5px 0;margin-bottom:-5px}
+.ex .t .wlink{display:inline;color:var(--blue3)!important;font-weight:600;padding:12px 10px 12px 0}
 .wsheet{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;animation:wfade .18s ease}
 .wbox{width:100%;max-width:560px;max-height:82vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line2);border-bottom:0;border-radius:22px 22px 0 0;animation:wup .24s ease}
 .whead{display:flex;align-items:flex-start;justify-content:space-between;padding:18px 18px 12px;border-bottom:1px solid var(--line)}
@@ -205,7 +205,7 @@ function render(){
     const mg=el("div","card");
     avail.forEach(c=>{const done=entry.checked.includes(c);const ld=lastDone(c,day);
       const sub=done?"Completed":ld==null?"Not done yet":ld===1?"Last: yesterday":"Last: "+ld+" days ago";
-      const b=el("button","ex"+(done?" done":"")+(popId===c?" pop":"")+(future?" off":""),'<div class="th">'+ICONS[c]+'</div><div class="t"><b>'+c+'</b><span>'+sub+'</span><span class="wlink" role="button" tabindex="0">See workouts ›</span></div><div class="ck"></div>');
+      const b=el("button","ex"+(done?" done":"")+(popId===c?" pop":"")+(future?" off":""),'<div class="th">'+ICONS[c]+'</div><div class="t"><b>'+c+'</b><span>'+sub+' · </span><span class="wlink" role="button" tabindex="0">See workouts ›</span></div><div class="ck"></div>');
       b.querySelector(".wlink").onclick=ev=>{ev.stopPropagation();ev.preventDefault();openWorkouts(c)};
       b.onclick=()=>{if(future)return;if(done){if(!confirm("Undo "+c+" for "+FULL[sel]+"?"))return;entry.checked=entry.checked.filter(x=>x!==c)}else{entry.checked.push(c);buzz()}popId=c;S.log[k]=entry;save();render();if(!done)gymCelebrate(c)};
       mg.appendChild(b)});
