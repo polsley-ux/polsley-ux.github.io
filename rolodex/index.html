@@ -533,7 +533,11 @@ function wxMiniRow(p,sub,btn){
 }
 function birthdaysCard(){
   const L=[];for(const p of people()){const n=bdayNext(p.birthday);if(n&&n.days<=7)L.push({p,n})}
-  if(!L.length)return null;
+  if(!L.length){
+    const nx=people().map(p=>({p,n:bdayNext(p.birthday)})).filter(x=>x.n).sort((a,b)=>a.n.days-b.n.days)[0];
+    const b=h("button",{type:"button",class:"conf-home",onClick:()=>{buzz();go({view:"birthdays"})}},[h("div",{class:"ico",text:"🎂"}),h("div",{class:"txt"},[h("div",{text:"Birthdays"}),h("div",{class:"sub",text:nx?"Next: "+nx.p.name+" · "+nx.n.date.toLocaleDateString(undefined,{month:"long",day:"numeric"}):"None saved yet"})]),h("span",{class:"chev",text:"›"})]);
+    return b;
+  }
   L.sort((a,b)=>a.n.days-b.n.days);
   const card=h("div",{class:"card apcard"});
   card.appendChild(h("div",{class:"section",style:{margin:"0 0 4px"},text:"🎂 Birthdays this week"}));
@@ -542,7 +546,21 @@ function birthdaysCard(){
     let age="";const y=String(p.birthday).match(/^(\d{4})-/);if(y)age=" · turns "+(n.date.getFullYear()-+y[1]);
     card.appendChild(wxMiniRow(p,when+age));
   }
+  card.appendChild(h("button",{type:"button",class:"textbtn",style:{margin:"6px 0 0"},text:"All birthdays ›",onClick:()=>{buzz();go({view:"birthdays"})}}));
   return card;
+}
+function paintBirthdays(stage){
+  stage.appendChild(headerEl({back:true,title:"Birthdays"}));
+  const L=people().map(p=>({p,n:bdayNext(p.birthday)})).filter(x=>x.n).sort((a,b)=>a.n.days-b.n.days);
+  const c=h("div",{class:"card apcard"});c.appendChild(h("div",{class:"section",style:{margin:"0 0 4px"},text:"🎂 Coming up"}));
+  if(!L.length)c.appendChild(h("div",{class:"sub",style:{padding:"6px 0"},text:"No birthdays saved yet."}));
+  for(const {p,n} of L){const y=String(p.birthday).match(/^(\d{4})-/);
+    c.appendChild(wxMiniRow(p,n.date.toLocaleDateString(undefined,{month:"long",day:"numeric"})+" · "+(n.days===0?"today 🎉":n.days===1?"tomorrow":"in "+n.days+" days")+(y?" · turns "+(n.date.getFullYear()-+y[1]):"")))}
+  stage.appendChild(c);
+  const M=people().filter(p=>!bdayNext(p.birthday)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  if(M.length){const d=h("div",{class:"card apcard"});d.appendChild(h("div",{class:"section",style:{margin:"0 0 4px"},text:"Still need a birthday · "+M.length}));
+    for(const p of M)d.appendChild(wxMiniRow(p,[p.city,p.country].filter(Boolean).join(", "),h("button",{type:"button",class:"pbtn",style:{padding:"8px 12px"},text:"Add",onClick:()=>{buzz();startEdit(p)}})));
+    stage.appendChild(d)}
 }
 function askOutCard(){
   const L=people().filter(p=>p.askOut);
@@ -970,6 +988,7 @@ function paint(){
   else if(v.view==="update")paintUpdate(stage,v.id);
   else if(v.view==="quickadd")paintQuickAdd(stage);
   else if(v.view==="tripick")paintTripPick(stage);
+  else if(v.view==="birthdays")paintBirthdays(stage);
   else if(v.view==="spots")paintSpots(stage);
   else if(v.view==="spotedit")paintSpotEdit(stage);
   else paintHome(stage);
@@ -2111,6 +2130,7 @@ function paintProfile(stage,id){
   prof.appendChild(stRow);
   if(p.description)prof.appendChild(h("p",{class:"pdesc",text:p.description}));
   if(p.birthday){const m=String(p.birthday).match(/^(?:(\d{4})-)?(\d{2})-(\d{2})$/);if(m){const d=new Date(2000,+m[2]-1,+m[3]);let t="🎂 "+d.toLocaleDateString(undefined,{month:"long",day:"numeric"});if(m[1]){const n=new Date();let a=n.getFullYear()-+m[1];if(n.getMonth()<+m[2]-1||(n.getMonth()===+m[2]-1&&n.getDate()<+m[3]))a--;t+=", "+m[1]+" · "+a}prof.appendChild(h("p",{class:"pdesc",text:t}))}}
+  else prof.appendChild(h("button",{type:"button",class:"via memchip",style:{margin:"0 auto 10px",display:"block"},text:"🎂 Add birthday",onClick:()=>{buzz();startEdit(p)}}));
   if(p.askOut)prof.appendChild(h("p",{class:"pdesc",text:p.askOutKind==="meetup"?"💬 On your meet-up list":"💬 On your ask-out list"}));
   stage.appendChild(prof);
 
@@ -2447,10 +2467,10 @@ function startEdit(p,pre){
   draft=p?{
     id:p.id,name:p.name||"",country:p.country||"",city:p.city||"",tier:+p.tier||2,
     description:p.description||"",instagram:p.instagram||"",whatsapp:p.whatsapp||"",
-    notes:p.notes||"",photo:p.photo||null,metVia:p.metVia||"",status:personStatus(p)
+    notes:p.notes||"",photo:p.photo||null,metVia:p.metVia||"",status:personStatus(p),birthday:p.birthday||""
   }:{
     id:null,name:"",country:(pre&&pre.country)||"",city:(pre&&pre.city)||"",tier:2,
-    description:"",instagram:"",whatsapp:"",notes:"",photo:null,metVia:"",status:STATUS_DEFAULT
+    description:"",instagram:"",whatsapp:"",notes:"",photo:null,metVia:"",status:STATUS_DEFAULT,birthday:""
   };
   go({view:"edit",id:draft.id});
 }
@@ -2463,7 +2483,7 @@ function bind(el,key,extra){
 }
 
 function paintEdit(stage){
-  if(!draft)draft={id:null,name:"",country:"",city:"",tier:2,description:"",instagram:"",whatsapp:"",notes:"",photo:null,metVia:"",status:STATUS_DEFAULT};
+  if(!draft)draft={id:null,name:"",country:"",city:"",tier:2,description:"",instagram:"",whatsapp:"",notes:"",photo:null,metVia:"",status:STATUS_DEFAULT,birthday:""};
   const isNew=!draft.id;
   stage.appendChild(headerEl({back:true,title:isNew?"New":"Edit"}));
 
@@ -2514,6 +2534,8 @@ function paintEdit(stage){
   const cityIn=bind(h("input",{type:"text",list:"citySuggest",autocomplete:"off",autocapitalize:"words",placeholder:"City"}),"city");
   stage.appendChild(field("City",[cityIn,cityList]));
 
+  stage.appendChild(field("Birthday (year is optional)",birthdayInput()));
+
   const seg=h("div",{class:"seg"});
   [1,2,3].forEach(n=>{
     const b=h("button",{type:"button",class:+draft.tier===n?"on":"",text:"Tier "+n,onClick:()=>{
@@ -2553,6 +2575,19 @@ function paintEdit(stage){
   }
 }
 
+const BD_OK=b=>{const m=String(b||"").match(/^(?:(\d{4})-)?(\d{2})-(\d{2})$/);if(!m)return false;const d=new Date(m[1]?+m[1]:2000,+m[2]-1,+m[3]);return d.getMonth()===+m[2]-1&&d.getDate()===+m[3]};
+function birthdayInput(){
+  const m=String(draft.birthday||"").match(/^(?:(\d{4})-)?(\d{2})-(\d{2})$/)||[];
+  const mo=h("select",{"aria-label":"Birthday month"},[h("option",{value:"",text:"Month"})]),da=h("select",{"aria-label":"Birthday day"},[h("option",{value:"",text:"Day"})]);
+  for(let i=1;i<=12;i++)mo.appendChild(h("option",{value:String(i).padStart(2,"0"),text:new Date(2000,i-1,1).toLocaleDateString(undefined,{month:"long"})}));
+  for(let i=1;i<=31;i++)da.appendChild(h("option",{value:String(i).padStart(2,"0"),text:String(i)}));
+  const yr=h("input",{type:"text",inputmode:"numeric",maxlength:"4",autocomplete:"off",placeholder:"Year","aria-label":"Birthday year"});
+  mo.value=m[2]||"";da.value=m[3]||"";yr.value=m[1]||"";
+  const up=()=>{const y=yr.value.trim();draft.birthday=!mo.value&&!da.value&&!y?"":(y?y+"-":"")+(mo.value||"??")+"-"+(da.value||"??")};
+  [mo,da].forEach(x=>{x.addEventListener("change",up);x.style.cssText="flex:1.3;min-width:0"});da.style.flex="1";yr.addEventListener("input",up);yr.style.cssText="flex:1;min-width:0";
+  return h("div",{style:{display:"flex",gap:"8px"}},[mo,da,yr]);
+}
+
 function refreshCitySuggest(country){
   const list=document.getElementById("citySuggest");
   if(!list)return;
@@ -2587,8 +2622,10 @@ function saveDraft(){
   const country=(draft.country||"").trim();
   const city=(draft.city||"").trim();
   if(!name||!country||!city){alert("Name, country, and city are needed.");return}
+  const birthday=draft.birthday||"";
+  if(birthday&&!BD_OK(birthday)){alert("That birthday isn\u2019t complete. Pick a month and day; the year is optional but needs 4 digits.");return}
   const tier=[1,2,3].includes(+draft.tier)?+draft.tier:2;
-  const fields={name,country,city,tier,description:(draft.description||"").trim(),instagram:normIg(draft.instagram),whatsapp:(draft.whatsapp||"").trim(),notes:(draft.notes||"").trim(),photo:draft.photo||null,metVia:MET_VIA.includes(draft.metVia)?draft.metVia:"",status:STATUSES.includes(draft.status)?draft.status:STATUS_DEFAULT};
+  const fields={name,country,city,tier,description:(draft.description||"").trim(),instagram:normIg(draft.instagram),whatsapp:(draft.whatsapp||"").trim(),notes:(draft.notes||"").trim(),photo:draft.photo||null,metVia:MET_VIA.includes(draft.metVia)?draft.metVia:"",status:STATUSES.includes(draft.status)?draft.status:STATUS_DEFAULT,birthday};
   const prev=draft.id?byId(draft.id):null;
   const locChanged=!prev||normPlace(prev.city)!==normPlace(city)||normPlace(prev.country)!==normPlace(country);
   if(!locChanged&&hasCoords(prev)){fields.lat=+prev.lat;fields.lng=+prev.lng}
@@ -3137,6 +3174,7 @@ function wxAddContact(c,ask){
   const fields={name,country,city,tier:[1,2,3].includes(+c.tier)?+c.tier:2,description:(c.description||"").trim(),instagram:normIg(c.instagram||""),whatsapp:(c.whatsapp||"").trim(),notes:(c.notes||"").trim(),photo:/^data:image\//.test(c.photo||"")?c.photo:null,metVia:(c.metVia||"In person").trim(),status:STATUSES.includes(c.status)?c.status:STATUS_DEFAULT,updates:ups};
   const k=lookupCoords(city,country)||peerCoords(city,country,null);
   if(k){fields.lat=k.lat;fields.lng=k.lng}else{fields.lat=null;fields.lng=null}
+  if(BD_OK(c.birthday))fields.birthday=c.birthday;
   const np={id:newId(),lastContacted:null,lastViewed:null,contactLog:[],...fields};
   if(ups.length)applyContactFromUpdates(np);
   S.people.push(np);if(country)ensureCountry(country);if(city&&country)rememberPlace(city,country);
@@ -3171,6 +3209,7 @@ function wxApplyOp(o){
     const st=o.set||{};
     for(const f of ["name","country","city","description","whatsapp","notes","metVia"])if(st[f]!=null)p[f]=String(st[f]).trim();
     if(st.instagram!=null)p.instagram=normIg(st.instagram);
+    if(BD_OK(st.birthday))p.birthday=st.birthday;
     if(st.tier!=null&&[1,2,3].includes(+st.tier))p.tier=+st.tier;
     if(st.status&&STATUSES.includes(st.status))p.status=st.status;
     if(st.city!=null||st.country!=null){const k=lookupCoords(p.city,p.country)||peerCoords(p.city,p.country,null);if(k){p.lat=k.lat;p.lng=k.lng}else{p.lat=null;p.lng=null;finishSaveGeocode(p)}if(p.country)ensureCountry(p.country)}
@@ -3182,7 +3221,7 @@ function wxApplyOp(o){
   }
   if(op==="delete"){S.people=people().filter(x=>x!==p);return true}
   if(op==="askout"){p.askOut=!o.remove;if(!o.remove){if(o.top){for(const x of people())if(x!==p&&x.askOutTop)x.askOutTop=false;p.askOutTop=true}p.askOutSince=p.askOutSince||dateKey(new Date());p.askOutNote=String(o.note||p.askOutNote||"");p.askOutKind=o.kind==="meetup"?"meetup":"askout"}else{p.askOutNote="";p.askOutTop=false}return true}
-  if(op==="birthday"){const b=String(o.birthday||"");if(!/^(\d{4}-)?\d{2}-\d{2}$/.test(b))return false;p.birthday=b;return true}
+  if(op==="birthday"){const b=String(o.birthday||"");if(!BD_OK(b))return false;p.birthday=b;return true}
   if(op==="photo"){if(!/^data:image\//.test(o.data||""))return false;p.photo=o.data;return true}
   return false;
 }
