@@ -109,6 +109,7 @@ button:disabled{opacity:.4}
 <div class="card days" id="tabs"></div>
 <div id="main"></div>
 <p class="note" id="note"></p>
+<button class="reset" id="bk" style="color:var(--muted)"></button>
 <button class="reset" id="reset">Reset all data</button>
 <nav class="tb" id="tb"><button data-v="today"><i>💪</i>Today</button><button data-v="progress"><i>📈</i>Progress</button></nav>
 <script>
@@ -156,12 +157,18 @@ const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const FULL=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const KEY="gymTracker.v1";
 let S=JSON.parse(localStorage.getItem(KEY)||"null")||{start:null,log:{}};
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+// Every changed day gets a time stamp ("at") so the backup knows which copy is newest.
+const bare=e=>JSON.stringify(Object.assign({},e,{at:undefined}));
+let shadow={};const reshadow=()=>{shadow={};for(const k in S.log)shadow[k]=bare(S.log[k])};reshadow();
+const save=()=>{for(const k in S.log){const b=bare(S.log[k]);if(shadow[k]!==b){S.log[k].at=Date.now();shadow[k]=b}}localStorage.setItem(KEY,JSON.stringify(S));try{syncSoon()}catch(e){}};
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const parse=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 let today=new Date();today.setHours(0,0,0,0);let TK=key(today);
 if(!S.start){S.start=TK;save()}
+// One-time: put back Dec 28 and 29, 2026. Only adds, never removes.
+(function(){if(S.fix1229)return;const add=(k,c,d)=>{const e=S.log[k]||{checked:[],daily:{}};e.checked=e.checked||[];e.daily=e.daily||{};c.forEach(x=>{if(!e.checked.includes(x))e.checked.push(x)});d.forEach(x=>{e.daily[x]=true});S.log[k]=e};
+  add("2026-12-28",["shoulder"],["abripper"]);add("2026-12-29",["legs"],["p2p"]);S.fix1229=1;save()})();
 (function(){const q=new URLSearchParams(location.search);const v=parseInt((q.get("steps")||"").replace(/[^0-9]/g,""),10);
   if(!isNaN(v)){const e=S.log[TK]||{checked:[],daily:{}};e.health=v;e.healthAt=Date.now();S.log[TK]=e;save();history.replaceState(null,"",location.pathname)}})();
 let mon=addDays(today,-((today.getDay()+6)%7));
@@ -263,12 +270,39 @@ function render(){
   if(k===TK&&ptot>=PGOAL){let c0="";try{c0=localStorage.getItem("pgoal.cel")||""}catch(e){}if(c0!==k){try{localStorage.setItem("pgoal.cel",k)}catch(e){}setTimeout(celebrate,400)}}
   document.getElementById("note").textContent=view!=="today"?"":future?"Upcoming days preview what's left in your rotation.":"Checked muscle groups drop off the next day until all six are done.";
   document.getElementById("reset").style.display=view==="progress"?"":"none";
+  document.getElementById("bk").style.display=view==="progress"?"":"none";bkText();
   popId=null;
 }
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
-document.getElementById("reset").onclick=()=>{if(confirm("Erase all workout history?")){S={start:TK,log:{}};save();render()}};
-render();
-function checkDay(){const t=new Date();t.setHours(0,0,0,0);if(key(t)!==TK){today=t;TK=key(t);mon=addDays(today,-((today.getDay()+6)%7));sel=(today.getDay()+6)%7;S=JSON.parse(localStorage.getItem(KEY)||"null")||S;render();return true}return false}
+document.getElementById("reset").onclick=()=>{if(confirm("Erase all workout history?")){S={start:TK,log:{},fix1229:1,resetAt:Date.now()};reshadow();save();render()}};
+/* ---- Backup to the private GitHub repo (same repo and key as Wx), file workouts.json ---- */
+function syncCfg(){try{return JSON.parse(localStorage.getItem("wx.sync.v1")||"null")}catch(e){return null}}
+let bkState="",syncBusy=false,syncAgain=false,syncTimer=null;
+function bkText(){const b=document.getElementById("bk");if(b)b.textContent=!syncCfg()?"⚠️ Not backed up · tap to turn on":bkState==="ok"?"☁️ Backed up · tap to back up now":bkState==="err"?"⚠️ Backup didn’t go through · tap to try again":"☁️ Backup on · tap to back up now"}
+const b64e=t=>btoa(unescape(encodeURIComponent(t))),b64d=b=>decodeURIComponent(escape(atob(String(b).replace(/\s/g,""))));
+async function gh(opt){const c=syncCfg();const r=await fetch("https://api.github.com/repos/"+c.repo+"/contents/workouts.json",Object.assign({cache:"no-store",headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json"}},opt||{}));if(r.status===404&&!opt)return null;if(!r.ok)throw new Error(r.status);return r.json()}
+function mergeDay(a,b){if(!a||!b){const o=a||b;return !o||o.at?o:Object.assign({},o,{at:1})}if(a.at&&b.at)return a.at>=b.at?a:b;
+  const L=(x,y)=>(x||[]).length>=(y||[]).length?(x||[]):y,o=Object.assign({},b,a);o.checked=[...new Set([...(a.checked||[]),...(b.checked||[])])];o.daily={};[a,b].forEach(e=>{for(const i in e.daily||{})if(e.daily[i])o.daily[i]=true});
+  o.protein=L(a.protein,b.protein);o.stepsLog=L(a.stepsLog,b.stepsLog);if(a.health||b.health)o.health=Math.max(a.health||0,b.health||0);o.at=Math.max(a.at||0,b.at||0)||1;return o}
+function mergeAll(a,b){b=b||{};const R=Math.max(a.resetAt||0,b.resetAt||0),o={start:null,log:{}};if(R)o.resetAt=R;if(a.fix1229||b.fix1229)o.fix1229=1;
+  const al=a.log||{},bl=b.log||{};[...new Set([...Object.keys(al),...Object.keys(bl)])].sort().forEach(k=>{const ok=e=>e&&(!R||(e.at||0)>=R)?e:null,m=mergeDay(ok(al[k]),ok(bl[k]));if(m)o.log[k]=m});
+  o.start=R?((a.resetAt||0)>=R?a.start:b.start):[a.start,b.start].filter(Boolean).sort()[0];return o}
+async function syncNow(manual){
+  if(!syncCfg())return;if(syncBusy){syncAgain=true;return}syncBusy=true;
+  try{for(let t=0;;t++){try{
+      const f=await gh(),rs=f?b64d(f.content):"",m=mergeAll(S,f?JSON.parse(rs):null),ms=JSON.stringify(m,null,1);
+      if(JSON.stringify(m)!==JSON.stringify(S)){S=m;reshadow();localStorage.setItem(KEY,JSON.stringify(S));render()}
+      if(ms!==rs)await gh({method:"PUT",body:JSON.stringify({message:"Workouts backup",content:b64e(ms),sha:f?f.sha:undefined})});break
+    }catch(e){if(t>=2||e.message!=="409")throw e}}
+    bkState="ok";if(manual)alert("Backed up. "+Object.keys(S.log).length+" days saved.")
+  }catch(e){bkState="err";if(manual)alert("The backup didn’t work. Check the key and your connection.")}
+  syncBusy=false;bkText();if(syncAgain){syncAgain=false;syncSoon()}
+}
+function syncSoon(){if(!syncCfg())return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(false),3000)}
+document.getElementById("bk").onclick=()=>{if(!syncCfg()||bkState==="err"){const c=syncCfg(),t=prompt("Paste the GitHub key you use in Wx (starts with github_pat_)",c?"(keep current key)":"");if(t===null||!t.trim())return;if(t!=="(keep current key)")localStorage.setItem("wx.sync.v1",JSON.stringify({repo:(c&&c.repo)||"polsley-ux/wx-data",token:t.trim()}))}syncNow(true)};
+render();syncNow(false);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow(false)});
+function checkDay(){const t=new Date();t.setHours(0,0,0,0);if(key(t)!==TK){today=t;TK=key(t);mon=addDays(today,-((today.getDay()+6)%7));sel=(today.getDay()+6)%7;S=JSON.parse(localStorage.getItem(KEY)||"null")||S;reshadow();render();return true}return false}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDay()});
 window.addEventListener("pageshow",checkDay);window.addEventListener("focus",checkDay);setInterval(checkDay,60000);
 </script></body></html>
