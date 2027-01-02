@@ -119,7 +119,7 @@ button:disabled{opacity:.4}
 <nav class="tb" id="tb"><button data-v="today"><i>💪</i>Today</button><button data-v="progress"><i>📈</i>Progress</button></nav>
 <script>
 // David Goggins reels: ONLY ones Ryan sent himself. Never add any from the Goggins account. A different one shows each time the app opens.
-const GOGGINS=["https://www.instagram.com/reel/Df9-r6Av_mW/", "https://www.instagram.com/reel/Dhic-ASMomc/", "https://www.instagram.com/reel/De-3v-1SMGX/", "https://www.instagram.com/reel/Dd8vmdcuSrR/"];
+const GOGGINS=["https://www.instagram.com/reel/Df9-r6Av_mW/", "https://www.instagram.com/reel/Dhic-ASMomc/", "https://www.instagram.com/reel/De-3v-1SMGX/", "https://www.instagram.com/reel/Dd8vmdcuSrR/", "https://www.instagram.com/reel/CossuGKrLgE/"];
 (function(){try{const k="gog.seen2";let seen=[];try{seen=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}seen=seen.filter(j=>j<GOGGINS.length);let pool=GOGGINS.map((_,j)=>j).filter(j=>!seen.includes(j));if(!pool.length){seen=[];pool=GOGGINS.map((_,j)=>j)}const i=pool[Math.floor(Math.random()*pool.length)];seen.push(i);localStorage.setItem(k,JSON.stringify(seen));const a=document.getElementById("gog");a.href=GOGGINS[i];a.textContent="🔥 Goggins";}catch(e){}})();
 const PGOAL=150,SGOAL=8000;
 function stepsCelebrate(tot){
